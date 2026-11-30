@@ -38,7 +38,7 @@
     "@intlify/unplugin-vue-i18n": "=11.2.8",
     "@playwright/experimental-ct-vue": "=1.62.1",
     "@quasar/app-vite": "=3.10.4",
-    "@types/node": "=26.6.6",
+    "@types/node": "=26.6.11",
     "@vue/eslint-config-typescript": "=14.9.0",
     "autoprefixer": "=10.6.2",
     "eslint": "=10.15.0",
