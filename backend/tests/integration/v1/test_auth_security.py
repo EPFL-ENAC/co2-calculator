@@ -499,7 +499,8 @@ def _patch_callback_chain(monkeypatch, *, user_id: int = 1):
 
 def test_auth_cookies_secure_when_cookie_secure_true(client, override_db, monkeypatch):
     """COOKIE_SECURE=True ⇒ the session cookie carries `Secure` on the callback 302."""
-    monkeypatch.setattr(auth_module.settings, "DEBUG", True)  # DEBUG must not matter
+    # The stack-trace flag must not change the cookie.
+    monkeypatch.setattr(auth_module.settings, "DEBUG_STACK_TRACE_ENABLED", True)
     monkeypatch.setattr(auth_module.settings, "COOKIE_SECURE", True)
     _patch_callback_chain(monkeypatch, user_id=1)
 
@@ -517,7 +518,8 @@ def test_auth_cookies_not_secure_when_cookie_secure_false(
     client, override_db, monkeypatch
 ):
     """COOKIE_SECURE=False ⇒ no `Secure` (local-HTTP dev only). HttpOnly stays."""
-    monkeypatch.setattr(auth_module.settings, "DEBUG", False)  # DEBUG must not matter
+    # The stack-trace flag must not change the cookie.
+    monkeypatch.setattr(auth_module.settings, "DEBUG_STACK_TRACE_ENABLED", False)
     monkeypatch.setattr(auth_module.settings, "COOKIE_SECURE", False)
     _patch_callback_chain(monkeypatch, user_id=1)
 
