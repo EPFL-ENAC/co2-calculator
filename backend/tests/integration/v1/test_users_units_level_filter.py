@@ -26,23 +26,12 @@ def _clear_overrides():
     app.dependency_overrides.clear()
 
 
-@pytest.fixture
-def policy_allow(monkeypatch):
-    """Patch query_policy at the unit_service binding site (no filters, allow)."""
-
-    async def _mock(*args, **kwargs):
-        return {"allow": True, "filters": {}}
-
-    monkeypatch.setattr("app.services.unit_service.query_policy", _mock)
-
-
 async def test_users_units_endpoint_filters_to_level_4(
     client,
     db_session,
     make_unit,
     make_user,
     make_unit_user,
-    policy_allow,
 ):
     """End-to-end: user with roles across levels 2/3/4 only sees the level-4 lab."""
     user = await make_user(db_session)
