@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@eslint/js": "=10.0.1",
-    "@intlify/unplugin-vue-i18n": "=11.2.8",
+    "@intlify/unplugin-vue-i18n": "=11.2.9",
     "@playwright/experimental-ct-vue": "=1.62.1",
     "@quasar/app-vite": "=3.10.4",
     "@types/node": "=26.6.11",
