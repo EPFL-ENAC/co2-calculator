@@ -1,3 +1,25 @@
+## [1.5.5](https://github.com/EPFL-ENAC/co2-calculator/compare/v1.5.4...v1.5.5) (2026-12-11)
+
+An info page for clients outside the allowed networks, and the institution folder as an image. No migration. The network check is off by default: a cluster that sets no list behaves as before.
+
+### Before deploying
+
+- **Deploy this release before the institution folder that holds `offnet.html`.** An older frontend stops at startup on a file name that it does not know. For EPFL, that is `co2-institution-epfl` 1.1.0.
+- To turn the check on, set `clientAllowlist.allowedCidrs` and `clientAllowlist.trustedProxies` in the chart values. `backend.env.FORWARDED_ALLOW_IPS` must hold the same proxies, joined with commas, or the chart fails.
+- `trustedProxies` must hold every proxy in front of the pods. A load balancer that is missing from the list counts as the client.
+
+### Features
+
+- A client outside `allowedCidrs` gets the info page on `/`, a redirect to it on `/docs` and a 403 on `/api`. The client is the right-most `X-Forwarded-For` address that is not a trusted proxy. (#3371)
+- The page is `offnet.html` of the institution folder, one self-contained file. The image holds a neutral page in English and French for an institution without its own. (#3371)
+- With the check on, `/healthz`, `/ready` and `/internal/` answer only a request without `X-Forwarded-For`, which is a direct call inside the cluster. (#3371)
+- The chart can take the institution folder from an image: `frontend.institutionAssets.image` for an init container, or an image volume. (#3371)
+- `docker-compose.deploy.yml` runs the app from pulled images, with the institution image as a read-only mount. No git clone is necessary on the host. (#3371)
+
+### Tests
+
+- The three failures of the daily integration tests are repaired. (#3397)
+
 ## [1.5.3](https://github.com/EPFL-ENAC/co2-calculator/compare/v1.5.2...v1.5.3) (2026-11-20)
 
 A security update of backend dependencies, and the docs site on Zensical. No migration, no change to the app or the deployment.
