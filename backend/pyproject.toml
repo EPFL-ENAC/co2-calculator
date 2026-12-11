@@ -11,7 +11,7 @@ dependencies = [
     "uvicorn[standard]==0.55.0",
     "python-multipart==0.0.34",
     "sqlalchemy[asyncio]==2.1.10",
-    "psycopg[binary,pool]==3.3.9",
+    "psycopg[binary,pool]==3.3.10",
     "alembic==1.20.1",
     "authlib==1.9.11",
     # to remove once, we use entra or keycloak
