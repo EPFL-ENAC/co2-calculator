@@ -43,8 +43,8 @@ test.afterEach(() => {
 });
 
 // `env` stands for the pod environment, on top of values.env.
-const run = (env: Record<string, string> = {}) =>
-  spawnSync('sh', [join(FRONTEND, 'docker/entrypoint.sh')], {
+const run = (env: Record<string, string> = {}, shell = 'sh') =>
+  spawnSync(shell, [join(FRONTEND, 'docker/entrypoint.sh')], {
     env: {
       PATH: process.env.PATH,
       APP_ENVIRONMENT: 'production',
@@ -246,7 +246,9 @@ test('a line break in a value of the environment stops the startup', () => {
 
 test('a name with another character in the environment stops the startup', () => {
   theme('accent: #0050a0\n');
-  const result = run({ 'APP_K"Y': '1' });
+  // dash (sh on Ubuntu CI) drops such a name before the script runs. The
+  // busybox sh of the image keeps it, as bash does.
+  const result = run({ 'APP_K"Y': '1' }, 'bash');
   expect(result.status).toBe(1);
   expect(result.stderr).toContain('a name is APP_ and then capital letters');
 });

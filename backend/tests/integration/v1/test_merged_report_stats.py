@@ -61,14 +61,6 @@ def _clear_overrides():
 
 
 @pytest.fixture
-def policy_allow(monkeypatch):
-    async def _mock(*args, **kwargs):
-        return {"allow": True, "filters": {}}
-
-    monkeypatch.setattr("app.services.unit_service.query_policy", _mock)
-
-
-@pytest.fixture
 async def workspace(
     db_session,
     make_unit,
@@ -137,7 +129,7 @@ async def workspace(
     return {"user": user, "units": units, "reports": reports}
 
 
-async def test_merged_report_stats_sums_units(client, workspace, policy_allow):
+async def test_merged_report_stats_sums_units(client, workspace):
     unit_ids = [workspace["units"]["Lab-A"].id, workspace["units"]["Lab-B"].id]
 
     response = client.get(
@@ -155,9 +147,7 @@ async def test_merged_report_stats_sums_units(client, workspace, policy_allow):
     assert payload["total_tonnes_validated_co2eq"] == pytest.approx(4.0)
 
 
-async def test_merged_report_stats_reranks_it_top_classes(
-    client, workspace, policy_allow
-):
+async def test_merged_report_stats_reranks_it_top_classes(client, workspace):
     """merge_report_stats drops top_class_detail; the endpoint must restore it."""
     unit_ids = [workspace["units"]["Lab-A"].id, workspace["units"]["Lab-B"].id]
 
@@ -181,9 +171,7 @@ async def test_merged_report_stats_reranks_it_top_classes(
     assert server_values == [pytest.approx(4000.0)]
 
 
-async def test_merged_results_summary_equals_sum_of_singles(
-    client, workspace, policy_allow
-):
+async def test_merged_results_summary_equals_sum_of_singles(client, workspace):
     unit_ids = [workspace["units"]["Lab-A"].id, workspace["units"]["Lab-B"].id]
 
     merged = client.get(
@@ -205,7 +193,7 @@ async def test_merged_results_summary_equals_sum_of_singles(
     )
 
 
-async def test_unreachable_unit_yields_404_not_403(client, workspace, policy_allow):
+async def test_unreachable_unit_yields_404_not_403(client, workspace):
     """A 403 here would hard-redirect the SPA to /unauthorized."""
     unit_ids = [
         workspace["units"]["Lab-A"].id,
@@ -220,9 +208,7 @@ async def test_unreachable_unit_yields_404_not_403(client, workspace, policy_all
     assert response.status_code == 404
 
 
-async def test_merged_route_wins_over_carbon_report_id_route(
-    client, workspace, policy_allow
-):
+async def test_merged_route_wins_over_carbon_report_id_route(client, workspace):
     """`/merged/report-stats` must not be parsed as carbon_report_id="merged"."""
     response = client.get(
         "/api/v1/modules-stats/merged/report-stats",
@@ -233,9 +219,7 @@ async def test_merged_route_wins_over_carbon_report_id_route(
     assert response.status_code == 200
 
 
-async def test_units_without_a_report_for_the_year_are_skipped(
-    client, workspace, policy_allow
-):
+async def test_units_without_a_report_for_the_year_are_skipped(client, workspace):
     unit_ids = [workspace["units"]["Lab-A"].id, workspace["units"]["Lab-B"].id]
 
     response = client.get(
