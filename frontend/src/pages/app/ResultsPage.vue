@@ -15,6 +15,7 @@ import { QSkeleton } from 'quasar';
 import { MODULES_LIST, MODULES, type Module } from '@/constant/modules';
 import ModuleIconBox from '@/components/atoms/ModuleIconBox.vue';
 import BigNumber from '@/components/molecules/BigNumber.vue';
+import ModuleComparabilityNotice from '@/components/molecules/ModuleComparabilityNotice.vue';
 import { getModuleIconColors } from '@/composables/useModuleIconColors';
 import {
   getResultsSummary,
@@ -993,6 +994,12 @@ const getUncertainty = (
                         >
                         </BigNumber>
                       </div>
+                      <template
+                        v-if="getModuleConfig(module)?.hasComparabilityNotice"
+                      >
+                        <q-separator />
+                        <ModuleComparabilityNotice :module="module" />
+                      </template>
                     </template>
 
                     <!-- Module not in results: show validation placeholder -->

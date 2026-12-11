@@ -201,6 +201,7 @@ export const externalCloudAndAi: ModuleConfig = {
   type: MODULES.ExternalCloudAndAI as Module,
   hasDescription: true,
   hasDescriptionSubtext: true,
+  hasComparabilityNotice: true,
   description: 'Track external cloud services and AI usage',
   hasSubmodules: true,
   formStructure: 'perSubmodule',

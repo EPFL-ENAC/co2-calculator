@@ -22,7 +22,7 @@
             {{ $t(`${type}-title-subtext`) }}
           </p>
           <a
-            v-if="documentationLink"
+            v-if="documentationLink && !hasComparabilityNotice"
             :href="documentationLink"
             target="_blank"
             rel="noopener noreferrer"
@@ -45,6 +45,10 @@
         </q-icon>
       </div>
     </q-card-section>
+    <div v-if="hasComparabilityNotice" class="module-title-card__notice">
+      <q-separator />
+      <ModuleComparabilityNotice :module="type" />
+    </div>
   </q-card>
 </template>
 
@@ -57,16 +61,19 @@ import {
 } from '@quasar/extras/material-icons-outlined';
 import { Module } from '@/constant/modules';
 import ModuleIconBox from '@/components/atoms/ModuleIconBox.vue';
+import ModuleComparabilityNotice from '@/components/molecules/ModuleComparabilityNotice.vue';
 
 const props = withDefaults(
   defineProps<{
     type: Module;
     hasDescription?: boolean;
     hasDescriptionSubtext?: boolean;
+    hasComparabilityNotice?: boolean;
   }>(),
   {
     hasDescription: false,
     hasDescriptionSubtext: false,
+    hasComparabilityNotice: false,
   },
 );
 
@@ -75,6 +82,7 @@ const tooltipText = computed(() => t(`module-${props.type}-title`));
 
 // Per-module documentation URL lives in each module's i18n file; the label is
 // shared. Rendered only when the module defines a non-empty link.
+// The comparability notice carries the same link, so the title drops its own.
 const documentationLink = computed(() => {
   const key = `${props.type}-documentation-link`;
   return te(key) ? t(key) : '';
@@ -87,6 +95,14 @@ const documentationTitle = computed(() => t('module_documentation_title'));
 
 .module-title-card {
   height: 100%;
+}
+
+// The notice runs edge to edge along the bottom of the card, so it cancels
+// the container padding and indents its text to match the card section.
+.module-title-card__notice {
+  margin: 0 (-(tokens.$container-padding-x)) (-(tokens.$container-padding-y));
+
+  --notice-padding-x: #{tokens.$container-padding-x + tokens.$spacing-lg};
 }
 
 .title-group {

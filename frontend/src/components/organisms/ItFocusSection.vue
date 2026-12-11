@@ -3,6 +3,9 @@ import { outlinedDownload } from '@quasar/extras/material-icons-outlined';
 import { computed, ref } from 'vue';
 
 import BigNumber from '@/components/molecules/BigNumber.vue';
+import ModuleComparabilityNotice from '@/components/molecules/ModuleComparabilityNotice.vue';
+import { MODULES } from '@/constant/modules';
+import { useYearConfigStore } from '@/stores/yearConfig';
 import ItFocusBreakdownChart from '@/components/charts/results/ItFocusBreakdownChart.vue';
 import { nOrDash } from '@/utils/number';
 import type { ItBreakdownResponse } from '@/stores/modules';
@@ -17,6 +20,7 @@ const props = withDefaults(
     year?: number;
     printMode?: boolean;
     compact?: boolean;
+    enforceModuleActivation?: boolean;
   }>(),
   {
     loading: false,
@@ -24,8 +28,11 @@ const props = withDefaults(
     year: undefined,
     printMode: false,
     compact: false,
+    enforceModuleActivation: true,
   },
 );
+
+const yearConfigStore = useYearConfigStore();
 
 const breakdownChartRef = ref<{ downloadPNG: () => Promise<void> } | null>(
   null,
@@ -63,6 +70,22 @@ const displayTotalItLabel = computed(() =>
 );
 
 const hasData = computed(() => !!props.data);
+
+// The clouds notice only makes sense when the chart shows external cloud
+// emissions: validated and above zero, with the module active this year.
+const showCloudNotice = computed(() => {
+  const cloud = props.data?.categories.find(
+    (c) => c.category_key === 'external_cloud_and_ai',
+  );
+  const hasCloudData =
+    validatedKeys.value.has('external_cloud_and_ai') &&
+    cloud !== undefined &&
+    cloud.tonnes_co2eq > 0;
+  if (!props.enforceModuleActivation) return hasCloudData;
+  return (
+    hasCloudData && yearConfigStore.isModuleVisible(MODULES.ExternalCloudAndAI)
+  );
+});
 
 const downloadPNG = () => breakdownChartRef.value?.downloadPNG();
 </script>
@@ -126,6 +149,15 @@ const downloadPNG = () => breakdownChartRef.value?.downloadPNG();
       </q-card>
 
       <template v-if="!printMode">
+        <!-- IT focus shows external and internal clouds side by side (#3399). -->
+        <template v-if="showCloudNotice">
+          <q-separator />
+          <ModuleComparabilityNotice
+            :module="MODULES.ExternalCloudAndAI"
+            title-key="it-focus-comparability-notice-title"
+            class="it-focus-notice"
+          />
+        </template>
         <q-separator />
         <q-card-section class="flex justify-start q-gutter-sm">
           <q-btn
@@ -151,6 +183,13 @@ const downloadPNG = () => breakdownChartRef.value?.downloadPNG();
 </template>
 
 <style scoped lang="scss">
+@use '@/css/02-tokens' as tokens;
+
+// Lines the notice up with the section header, which uses q-px-lg.
+.it-focus-notice {
+  --notice-padding-x: #{tokens.$spacing-xl};
+}
+
 .it-stats-row {
   display: flex;
   flex-direction: row;
