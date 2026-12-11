@@ -473,7 +473,7 @@ requires-dist = [
     { name = "cryptography", specifier = "==50.0.2" },
     { name = "elasticsearch", specifier = "==8.19.3" },
     { name = "email-validator", specifier = "==2.4.0" },
-    { name = "enacit4r-files", git = "https://github.com/EPFL-ENAC/enacit4r-files?tag=1.4.1" },
+    { name = "enacit4r-files", git = "https://github.com/EPFL-ENAC/enacit4r-files?tag=1.5.0" },
     { name = "fastapi", extras = ["standard"], specifier = "==0.165.2" },
     { name = "haversine", specifier = "==2.9.0" },
     { name = "httpx", specifier = "==0.29.0" },
@@ -727,8 +727,8 @@ wheels = [
 
 [[package]]
 name = "enacit4r-files"
-version = "1.4.0"
-source = { git = "https://github.com/EPFL-ENAC/enacit4r-files?tag=1.4.1#48d5382f768b51162538cb55efacbe4e80cee6c8" }
+version = "1.5.0"
+source = { git = "https://github.com/EPFL-ENAC/enacit4r-files?tag=1.5.0#c0100ed9060d61af432b3e8a8c8a21ffe16cbde3" }
 dependencies = [
     { name = "aiobotocore" },
     { name = "aiohttp" },
