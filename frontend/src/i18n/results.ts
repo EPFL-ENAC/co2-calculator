@@ -1197,6 +1197,11 @@ export default {
     en: 'IT focus',
     fr: 'Focus numérique',
   },
+  // Names both sides: the IT focus shows external and internal clouds together.
+  'it-focus-comparability-notice-title': {
+    en: 'External clouds are not comparable with internal clouds,',
+    fr: 'Les clouds externes ne sont pas comparables avec les clouds internes,',
+  },
   'it-subtitle': {
     en: 'Carbon footprint {year}',
     fr: 'Empreinte carbone {year}',

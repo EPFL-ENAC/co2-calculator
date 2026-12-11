@@ -197,6 +197,8 @@ export interface ModuleConfig {
   description?: string;
   hasDescription: boolean;
   hasDescriptionSubtext?: boolean;
+  /** Warn that the module total is not comparable with another module (#3399). */
+  hasComparabilityNotice?: boolean;
   hasSubmodules: boolean;
   isCollapsible?: boolean;
   uncertainty?: 'high' | 'medium' | 'low';

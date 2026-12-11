@@ -21,6 +21,14 @@ Afin d'identifier l'ensemble des usages de votre unité, basez-vous sur les lice
     en: '%user_doc_url%external-cloud/',
     fr: '%user_doc_url%fr/external-cloud/',
   },
+  [`${MODULES.ExternalCloudAndAI}-comparability-notice-title`]: {
+    en: 'Not comparable with internal clouds,',
+    fr: 'Non comparable avec les clouds internes,',
+  },
+  [`${MODULES.ExternalCloudAndAI}-comparability-notice-text`]: {
+    en: 'as the scope and methodology are different.',
+    fr: 'car le périmètre et la méthodologie sont différents.',
+  },
   // external-cloud-and-ai-external_clouds-form-title
   // Add an external cloud usage / Ajouter une utilisation de cloud externe
   [`${MODULES.ExternalCloudAndAI}-external_clouds-form-title`]: {

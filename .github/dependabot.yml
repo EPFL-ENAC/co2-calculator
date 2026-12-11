@@ -121,6 +121,12 @@ updates:
     schedule:
       interval: "weekly"
     target-branch: "dev"
+    # codeql-action init/autobuild/analyze must run the same release, or
+    # analyze fails with "Loaded a configuration file for version ...".
+    groups:
+      codeql-action:
+        patterns:
+          - "github/codeql-action*"
     assignees:
       - "co2-calculator"
     labels:

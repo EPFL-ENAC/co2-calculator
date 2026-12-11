@@ -312,6 +312,7 @@ async function handleModuleStateUpdate(module: Module, states: ModuleState[]) {
           :data="reportingItBreakdown"
           :loading="loading"
           :compact="true"
+          :enforce-module-activation="false"
         />
       </q-card>
       <div class="flex justify-between items-center q-pt-xl q-pb-md">
