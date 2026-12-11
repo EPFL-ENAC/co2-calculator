@@ -19,6 +19,55 @@ An info page for clients outside the allowed networks, and the institution folde
 ### Tests
 
 - The three failures of the daily integration tests are repaired. (#3397)
+## [1.5.4](https://github.com/EPFL-ENAC/co2-calculator/compare/v1.5.3...v1.5.4) (2026-12-11)
+
+A security release, with one new notice in the app. No migration. The backend variable `DEBUG` is deleted, so read "Before deploying".
+
+### Before deploying
+
+- `DEBUG` no longer exists, and the chart no longer sets `backend.env.DEBUG`. An old `DEBUG` value in an overlay has no effect. You can delete it. (#3338)
+- If a cluster used `DEBUG=true` for the test login, set `TEST_LOGIN_ROUTE_ENABLED: "true"` in its overlay. The default is false. Never set it on stage or prod.
+- If `LOKI_ENABLED` is true, set `LOKI_LABEL_ENV`. Without it, the backend does not start. Before, the label fell back to `dev` with `DEBUG`, and to `prod` without it.
+- Stack traces in responses now need `DEBUG_STACK_TRACE_ENABLED`. The default is false. Keep the default on a shared cluster.
+- The EPFL stage and prod overlays need no change. They do not set `LOKI_ENABLED`.
+
+### Features
+
+- The External cloud and AI module shows a notice. Its totals and the totals of the internal clouds are not comparable, because scope and method differ. The notice has a link to the documentation. It is on the module page, in the Results drawer and in the IT focus section. (#3399)
+
+### Security
+
+These changes close the confirmed findings of the `llm-audit` code-scanning runs. (#3325)
+
+- The item routes of a data entry (GET, PATCH, DELETE) apply the traveler filter of the travel lists. A standard user who sends the id of the trip of a colleague gets a 404. External cloud and AI stays visible to the whole unit.
+- The module Active toggle answers 409 unless the report is a Simulator plan. Before, a standard user was able to remove a module from the unit totals of a Calculator report. (#3325, #3358)
+- `GET /sync/jobs/year/{year}` and its `/latest` route need the `backoffice.configuration` view permission. Before, a module sync user read the jobs of every unit.
+- A connector host that resolves to an internal or private address is refused. A host that does not resolve is refused too.
+- The audit entries of the year configuration record the client IP and the request path, not `127.0.0.1`.
+- `manage_db` refuses a database name that is not a plain SQL identifier, and quotes the name in `CREATE DATABASE` and `DROP DATABASE`.
+- `DEBUG` switched on six unrelated effects. Each effect now has its own variable, false by default: `TEST_LOGIN_ROUTE_ENABLED` and `DEBUG_STACK_TRACE_ENABLED`. The Secure flag of the OAuth session cookie follows `COOKIE_SECURE`. (#3338)
+- `SECURITY.md` names CodeAuditor, the central EPFL tool, and links the security pages of the docs site. The 7-day limit and the 24-hour target apply to critical findings that affect this application. (#3357, #3359)
+
+### Local development
+
+- Compose: Postgres uses the password of `.database.env`, not trust authentication. pgadmin starts only with `--profile tools` and the `PGADMIN_DEFAULT_PASSWORD` that you give. An existing local volume keeps its old values.
+- Compose, Skaffold and `backend/.env.example` set `TEST_LOGIN_ROUTE_ENABLED` and `DEBUG_STACK_TRACE_ENABLED` to true. Replace `DEBUG` in your own `backend/.env`.
+- Skaffold: Helm generates the signing and encryption values on the first install and keeps them on upgrades. The first redeploy after this release replaces the old values one time. `make -C helm lint` fails on a literal value.
+- The frontend script `mock:auth` is removed. Its file did not exist.
+
+### Documentation and CI
+
+- The alert catalog and the release checklist state the latency thresholds of the three environments. An alert starts at P95 above 5 s or at P99 of 10 s or more. It needs more than 100 API requests in 5 minutes. (#3023)
+- The README and `SECURITY.md` link the docs site. (#3359)
+- A release tag publishes GitHub Pages from a second job. The deploy of the v1.5.3 tag failed because one job read the artifact during its upload. (#3340)
+- The GitHub release ends with an "Install" section that names the images and the Helm chart of the tag. (#3341)
+- The CodeQL steps stay on the same release of `codeql-action`, and Dependabot groups their updates. (#3440)
+
+### Dependencies
+
+- Backend: FastAPI 0.165.2, uvicorn 0.55.0, SQLAlchemy 2.1.10, psycopg 3.3.10, authlib 1.9.11, pydantic 2.14.4, httpx 0.29.0, sqlmodel 0.0.50 and enacit4r-files 1.5.0 (#3398). The dependencies that had a version range now have an exact version.
+- Frontend: Vue 3.5.47, Quasar 2.36.0, vue-i18n 11.4.27, vue-router 5.6.0 and maplibre-gl 6.20.0. The lockfiles get newer cross-spawn and ws. (#3440)
+- Development tools: prettier 3.10.2, ESLint 10.16.0, Storybook 10.6.10, Vite 8.4.1 and Zensical 0.1.5.
 
 ## [1.5.3](https://github.com/EPFL-ENAC/co2-calculator/compare/v1.5.2...v1.5.3) (2026-11-20)
 
