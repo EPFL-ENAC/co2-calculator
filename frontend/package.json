@@ -30,7 +30,7 @@
     "quasar": "^2.35.6",
     "vue": "=3.5.47",
     "vue-echarts": "=8.3.2",
-    "vue-i18n": "=11.4.25",
+    "vue-i18n": "=11.4.27",
     "vue-router": "^5.6.0"
   },
   "devDependencies": {
