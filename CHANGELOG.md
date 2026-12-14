@@ -1,3 +1,16 @@
+## [1.5.7](https://github.com/EPFL-ENAC/co2-calculator/compare/v1.5.6...v1.5.7) (2026-12-14)
+
+A security release. It closes the Low and Info findings of the CodeAuditor run of 2026-12-14. No migration, no change to the deployment.
+
+### Security
+
+- A search term in a `LIKE` pattern matches literally. A `%` or `_` in the term was a wildcard in the backoffice unit filters, the unit list, the audit log filter by module and the search of the data ingestion jobs. It only widened the match inside the scope of the caller. (#3462)
+- The `locale` cookie is compared with the supported locales before it reaches vue-i18n. An unknown value gives the browser locale. (#3462)
+
+### Changes
+
+- In those search boxes, a `%` or `_` now finds that character, as the factor search and the data entry filter already do. (#3462)
+
 ## [1.5.6](https://github.com/EPFL-ENAC/co2-calculator/compare/v1.5.5...v1.5.6) (2026-12-14)
 
 The network check of 1.5.5 now reads one header of the load balancer. It replaces the two address lists. No migration. A cluster that set `clientAllowlist` must read "Before deploying".
