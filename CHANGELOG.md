@@ -1,3 +1,24 @@
+## [1.5.6](https://github.com/EPFL-ENAC/co2-calculator/compare/v1.5.5...v1.5.6) (2026-12-14)
+
+The network check of 1.5.5 now reads one header of the load balancer. It replaces the two address lists. No migration. A cluster that set `clientAllowlist` must read "Before deploying".
+
+### Before deploying
+
+- **`clientAllowlist` is removed, and the chart fails if it is still set.** Without that stop, a chart that ignored the lists would turn the check off with no error. Follow this order:
+  1. Add `clientCheck.internalHeader` to the overlay, with the name of the header that your load balancer sets. The 1.5.5 chart ignores it.
+  2. Deploy this release. The render fails with "clientAllowlist is removed", and the old pods keep the old check.
+  3. Delete `clientAllowlist` from the overlay. The render passes and the header check starts.
+- The load balancer must set the header to `TRUE` for a client inside the institution network, and must replace a header that the client sends. Test both from outside before you rely on the check.
+- Keep `networkPolicies.enabled` true. A request with no header passes, so only the routers may reach the pods.
+- `backend.env.FORWARDED_ALLOW_IPS` no longer has to equal a chart list. Keep it for the client address in logs and audit entries.
+- A cluster with no such header has no network check in this release. `CLIENT_ALLOWED_CIDRS` is removed from the backend.
+
+### Changes
+
+- A request whose header is present and is not exactly `TRUE` is an outside client. It gets the info page on `/`, a redirect to it on `/docs` and a 403 on `/api`. That covers `FALSE`, an unknown value and two header lines. (#3458)
+- A request with no header passes: the kubelet, a call between pods or a private load balancer. The rule of 1.5.5 for probes and `/internal/` on `X-Forwarded-For` is removed. (#3458)
+- The chart value `clientCheck.internalHeader` replaces `clientAllowlist.allowedCidrs` and `clientAllowlist.trustedProxies`. The backend variable is `CLIENT_INTERNAL_HEADER`. (#3458)
+
 ## [1.5.5](https://github.com/EPFL-ENAC/co2-calculator/compare/v1.5.4...v1.5.5) (2026-12-11)
 
 An info page for clients outside the allowed networks, and the institution folder as an image. No migration. The network check is off by default: a cluster that sets no list behaves as before.
