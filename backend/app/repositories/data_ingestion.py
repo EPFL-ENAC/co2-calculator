@@ -24,6 +24,7 @@ from app.models.data_ingestion import (
 from app.models.user import UserProvider
 from app.utils.datetime_utc import as_utc
 from app.utils.factor_year import effective_factor_year_col
+from app.utils.sql_like import escape_like
 
 logger = get_logger(__name__)
 
@@ -473,7 +474,11 @@ class DataIngestionRepository:
         if until is not None:
             conds.append(col(DataIngestionJob.started_at) <= until)
         if q:
-            conds.append(col(DataIngestionJob.status_message).ilike(f"%{q}%"))
+            conds.append(
+                col(DataIngestionJob.status_message).ilike(
+                    f"%{escape_like(q)}%", escape="\\"
+                )
+            )
 
         # Pipeline-level status filter (Phase 3 read-flip): collect the
         # set of pipeline_ids whose ``pipelines.status`` matches the

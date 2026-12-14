@@ -6,6 +6,7 @@ from sqlmodel import col, desc, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
 from app.models.audit import AuditChangeTypeEnum, AuditDocument
+from app.utils.sql_like import escape_like
 
 
 class AuditDocumentRepository:
@@ -129,11 +130,11 @@ class AuditDocumentRepository:
             )
 
         if filters.get("module"):
-            module = filters["module"]
+            module = escape_like(filters["module"])
             stmt = stmt.where(
                 or_(
-                    col(AuditDocument.route_path).ilike(f"%{module}%"),
-                    col(AuditDocument.entity_type).ilike(f"%{module}%"),
+                    col(AuditDocument.route_path).ilike(f"%{module}%", escape="\\"),
+                    col(AuditDocument.entity_type).ilike(f"%{module}%", escape="\\"),
                 )
             )
 

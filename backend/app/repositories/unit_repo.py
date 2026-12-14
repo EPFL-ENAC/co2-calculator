@@ -13,6 +13,7 @@ from sqlmodel.ext.asyncio.session import AsyncSession
 from app.models.carbon_report import CarbonReport
 from app.models.unit import Unit
 from app.schemas.unit import UnitUpdate
+from app.utils.sql_like import escape_like
 
 
 @dataclass
@@ -123,7 +124,9 @@ class UnitRepository:
 
         # 🔎 Name filter (case-insensitive)
         if name:
-            id_stmt = id_stmt.where(col(Unit.name).ilike(f"%{name}%"))
+            id_stmt = id_stmt.where(
+                col(Unit.name).ilike(f"%{escape_like(name)}%", escape="\\")
+            )
 
         id_stmt = id_stmt.distinct()
 

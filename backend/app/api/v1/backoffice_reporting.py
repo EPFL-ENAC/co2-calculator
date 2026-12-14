@@ -12,6 +12,7 @@ from app.models.unit import Unit
 from app.models.user import User
 from app.schemas.unit import UnitRead
 from app.utils.scoping import build_scope_subtree_predicate, gate_backoffice
+from app.utils.sql_like import escape_like
 
 # Services
 logger = get_logger(__name__)
@@ -55,7 +56,7 @@ async def list_affiliations(
         query = query.where(col(Unit.unit_type_label).in_(unit_type_labels))
 
     if name:
-        query = query.where(col(Unit.name).ilike(f"%{name}%"))
+        query = query.where(col(Unit.name).ilike(f"%{escape_like(name)}%", escape="\\"))
 
     # 4. Affiliation scoping (#459)
     if not is_global:
@@ -103,7 +104,7 @@ async def list_units(
         query = query.where(col(Unit.unit_type_label).in_(unit_type_labels))
     if name:
         query = query.where(
-            col(Unit.name).ilike(f"%{name}%")
+            col(Unit.name).ilike(f"%{escape_like(name)}%", escape="\\")
         )  # case-insensitive partial match
 
     # 3. Self-Join for Parent Filtering
