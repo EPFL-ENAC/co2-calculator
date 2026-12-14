@@ -19,6 +19,17 @@ The network check of 1.5.5 now reads one header of the load balancer. It replace
 - A request with no header passes: the kubelet, a call between pods or a private load balancer. The rule of 1.5.5 for probes and `/internal/` on `X-Forwarded-For` is removed. (#3458)
 - The chart value `clientCheck.internalHeader` replaces `clientAllowlist.allowedCidrs` and `clientAllowlist.trustedProxies`. The backend variable is `CLIENT_INTERNAL_HEADER`. (#3458)
 
+### Security
+
+- terser 5.51.4 closes GHSA-6jpm-p5cq-9q44, a leak of source content through source maps. terser is a build tool: the images do not contain it.
+- vue-i18n 11.4.28. The CodeAuditor run of 2026-12-14 reported 11.4.27 for GHSA-mp7h-j8pr-w35w. The advisory names 11.4.14 as the first fixed version, so 11.4.27 was not affected.
+
+### Dependencies
+
+- Frontend: vue-i18n 11.4.28.
+- Development tools: ruff 0.17.7, vue-tsc 3.4.1, pytest-env 1.9.0, lefthook 2.3.1, @types/node 26.6.12 and types-pyyaml 6.0.12.20261206.
+- CI: lighthouse-ci-action 13.8.0, the mirror and registry scan workflows 4.3.0, and the codeql-action group.
+
 ## [1.5.5](https://github.com/EPFL-ENAC/co2-calculator/compare/v1.5.4...v1.5.5) (2026-12-11)
 
 An info page for clients outside the allowed networks, and the institution folder as an image. No migration. The network check is off by default: a cluster that sets no list behaves as before.
