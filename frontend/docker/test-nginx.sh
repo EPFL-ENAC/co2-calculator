@@ -134,6 +134,11 @@ for value in FALSE false maybe "TRUE, FALSE"; do
   echo "ok   outside page: page policy"
   fetch /OFFNET.HTML ""; expect "outside page, capitals" status 403
 done
+# Two header lines, as a load balancer that adds its own line would send.
+got=$(curl -s -o /dev/null -w '%{http_code}' -H "X-Example-Internal: TRUE" \
+  -H "X-Example-Internal: TRUE" "$URL/")
+[ "$got" = 403 ] || { echo "FAIL two header lines: got '$got', want 403"; exit 1; }
+echo "ok   two header lines: $got"
 INTERNAL=true
 fetch /healthz ""; expect "inside probe, lower case" status 200
 # No header: a direct call, as the kubelet does.

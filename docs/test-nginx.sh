@@ -41,6 +41,11 @@ expect "unknown value" maybe / 302 /
 expect "appended value" "TRUE, FALSE" / 302 /
 expect "probe outside" FALSE /healthz 302 /
 expect "probe inside" TRUE /healthz 200 ""
+# Two header lines, as a load balancer that adds its own line would send.
+got=$(curl -s -o /dev/null -w '%{http_code}' -H "X-Example-Internal: TRUE" \
+  -H "X-Example-Internal: TRUE" "$URL/")
+[ "$got" = 302 ] || { echo "FAIL two header lines: got '$got', want 302"; exit 1; }
+echo "ok   two header lines: $got"
 # No header: a direct call, as the kubelet does.
 expect "direct probe" "" /healthz 200 ""
 expect "direct page" "" / 200 ""

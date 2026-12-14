@@ -24,9 +24,10 @@ reload.
 The OpenShift router cannot do the sorting. Its `ip_allowlist` annotation
 reads the TCP peer, which is the load balancer for every request. Since
 2026-12-09 the EPFL public load balancer sets `X-EPFL-Internal`: `TRUE` for
-a client on the EPFL networks, `FALSE` for the others. It replaces a header
-that the client sends (measured on stage, 2026-12-14). Each server behind
-the router reads that header.
+a client on the EPFL networks, `FALSE` for the others. For an inside
+client, it replaces a header that the client sends (measured on stage,
+2026-12-14). The same test from outside is still to do. Each server
+behind the router reads that header.
 
 | Path    | Check              | Header present and not `TRUE`       |
 | ------- | ------------------ | ----------------------------------- |
