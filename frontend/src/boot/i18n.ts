@@ -1,7 +1,7 @@
 import { defineBoot } from '#q-app';
 import { createI18n } from 'vue-i18n';
 import { Cookies } from 'quasar';
-import { LOCALE_MAP, Language } from '@/constant/languages';
+import { LOCALE_MAP, Language, supportedLocale } from '@/constant/languages';
 import messages from '@/i18n';
 import {
   nOrDash,
@@ -95,8 +95,7 @@ const DEFAULT_LOCALE = getBrowserLocale();
 
 // Create i18n instance
 export const i18n = createI18n({
-  locale:
-    (Cookies.get(LOCALE_COOKIE_KEY) as MessageLanguages) || DEFAULT_LOCALE,
+  locale: supportedLocale(Cookies.get(LOCALE_COOKIE_KEY), DEFAULT_LOCALE),
   legacy: false,
   messages,
   numberFormats,

@@ -20,6 +20,7 @@ from app.models.user import User
 from app.schemas.carbon_report import CarbonReportModuleCreate
 from app.utils.factor_year import effective_factor_year_col
 from app.utils.report_stats import merge_report_stats
+from app.utils.sql_like import escape_like
 
 logger = get_logger(__name__)
 
@@ -362,12 +363,14 @@ class CarbonReportModuleRepository:
         path_conditions = []
         for code in codes:
             # Token-boundary matching for ancestor code in path string.
+            path = col(Unit.path_institutional_code)
+            escaped = escape_like(code)
             path_conditions.extend(
                 [
-                    col(Unit.path_institutional_code) == code,
-                    col(Unit.path_institutional_code).like(f"{code} %"),
-                    col(Unit.path_institutional_code).like(f"% {code}"),
-                    col(Unit.path_institutional_code).like(f"% {code} %"),
+                    path == code,
+                    path.like(f"{escaped} %", escape="\\"),
+                    path.like(f"% {escaped}", escape="\\"),
+                    path.like(f"% {escaped} %", escape="\\"),
                 ]
             )
         stmt = select(Unit.id).where(or_(*path_conditions))
