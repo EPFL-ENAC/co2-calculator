@@ -274,13 +274,13 @@ class Settings(BaseSettings):
         ),
     )
 
-    # Network gate of the API (#3196). Checked against the client address
-    # that uvicorn resolves with FORWARDED_ALLOW_IPS.
-    CLIENT_ALLOWED_CIDRS: str = Field(
+    # Network gate of the API (#3196).
+    CLIENT_INTERNAL_HEADER: str = Field(
         default="",
         description=(
-            "Comma-separated CIDRs of the clients the API answers. Others get "
-            "a 403. Empty turns the check off."
+            "Name of the header that the load balancer sets to TRUE for a "
+            "client inside the institution network. A request with another "
+            "value gets a 403. Empty turns the check off."
         ),
     )
 

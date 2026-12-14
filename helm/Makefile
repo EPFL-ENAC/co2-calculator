@@ -160,29 +160,29 @@ check-institution-source: ## Fail unless the institution folder comes from exact
 		|| { echo "❌ the chart does not refuse a missing institution folder"; exit 1; }
 	@echo "✅ the institution folder comes from one of image or volume"
 
-# The client lists (#3196). A proxy missing from one list becomes "the
-# client" there, so the two lists must be equal, and each value a CIDR.
-ALLOWLIST = $(SECRET) $(INSTITUTION_VOLUME) --set 'clientAllowlist.allowedCidrs={198.51.100.0/24}' --set 'clientAllowlist.trustedProxies={10.20.0.0/16,10.98.42.0/24}'
+# The client check (#3196). The header name goes into the nginx
+# configuration, and a chart that ignores the old lists would turn the
+# check off with no error.
+CLIENT_CHECK = $(SECRET) $(INSTITUTION_VOLUME)
 
-.PHONY: check-client-allowlist
-check-client-allowlist: ## Fail unless the chart refuses client lists that differ or that are not CIDRs
-	@helm template . $(ALLOWLIST) --set-string 'backend.env.FORWARDED_ALLOW_IPS=10.20.0.0/16\,10.98.42.0/24' \
-		-s templates/client-allowlist-configmap.yaml | grep -q "198.51.100.0/24 0;" \
-		|| { echo "❌ equal client lists do not render geo.conf"; exit 1; }
-	@helm template . $(ALLOWLIST) --set-string 'backend.env.FORWARDED_ALLOW_IPS=10.20.0.0/16' 2>&1 \
-		| grep -q "must equal clientAllowlist.trustedProxies" \
-		|| { echo "❌ the chart does not refuse a proxy missing from FORWARDED_ALLOW_IPS"; exit 1; }
-	@helm template . $(ALLOWLIST) --set-string 'backend.env.FORWARDED_ALLOW_IPS=10.20.0.0/16\,10.98.42.0/24' \
-		--set 'clientAllowlist.allowedCidrs={198.51.100.0/24 0; default 0}' 2>&1 \
-		| grep -q "is not a CIDR" \
-		|| { echo "❌ the chart does not refuse a value that is not a CIDR"; exit 1; }
-	@echo "✅ the client lists are equal and hold only CIDRs"
+.PHONY: check-client-check
+check-client-check: ## Fail unless the chart renders the header map and refuses a wrong name or the old lists
+	@helm template . $(CLIENT_CHECK) --set clientCheck.internalHeader=X-Example-Internal \
+		-s templates/client-check-configmap.yaml | grep -q 'map $$http_x_example_internal $$client_outside' \
+		|| { echo "❌ the header name does not render map.conf"; exit 1; }
+	@helm template . $(CLIENT_CHECK) --set 'clientCheck.internalHeader=x; default 0' 2>&1 \
+		| grep -q "is not a header name" \
+		|| { echo "❌ the chart does not refuse a value that is not a header name"; exit 1; }
+	@helm template . $(CLIENT_CHECK) --set 'clientAllowlist.allowedCidrs={198.51.100.0/24}' 2>&1 \
+		| grep -q "clientAllowlist is removed" \
+		|| { echo "❌ the chart does not refuse the old client lists"; exit 1; }
+	@echo "✅ the client check renders, and the chart refuses a wrong name and the old lists"
 
 ## -------------------------------
 ## 🧪 Combined linting
 ## -------------------------------
 .PHONY: lint
-lint: lint-helm lint-examples check-api-version check-app-version check-worker-env check-frontend-env check-institution-source check-client-allowlist lint-docs ## Run all lint checks (helm, examples, API_VERSION, worker and frontend env, VALUES.md)
+lint: lint-helm lint-examples check-api-version check-app-version check-worker-env check-frontend-env check-institution-source check-client-check lint-docs ## Run all lint checks (helm, examples, API_VERSION, worker and frontend env, VALUES.md)
 	@echo "🧭 All lint checks passed!"
 
 

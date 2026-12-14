@@ -124,10 +124,10 @@ spec:
             - name: {{ $key }}
               value: {{ $value | quote }}
             {{- end }}
-            {{- with .Values.clientAllowlist.allowedCidrs }}
-            # #3196: the API refuses clients outside these networks.
-            - name: CLIENT_ALLOWED_CIDRS
-              value: {{ join "," . | quote }}
+            {{- with .Values.clientCheck.internalHeader }}
+            # #3196: the API refuses a client that this header marks as outside.
+            - name: CLIENT_INTERNAL_HEADER
+              value: {{ . | quote }}
             {{- end }}
             {{- if .Values.worker.enabled }}
             # #2050 Track B: worker.enabled is the single switch — API pods

@@ -277,28 +277,28 @@ image pod needs (audit sync runs from the worker too). Plan #2050 Track B.
 {{- end -}}
 
 {{/*
-Client allowlist of the nginx pods (#3196): the pod annotation that rolls
-them when the list changes, the volume and the mount. nginx reads the list
+Client check of the nginx pods (#3196): the pod annotation that rolls them
+when the header name changes, the volume and the mount. nginx reads the file
 at startup only.
 */}}
-{{- define "co2-calculator.clientAllowlist.annotation" -}}
-{{- if .Values.clientAllowlist.allowedCidrs }}
-checksum/client-allowlist: {{ include (print $.Template.BasePath "/client-allowlist-configmap.yaml") . | sha256sum }}
+{{- define "co2-calculator.clientCheck.annotation" -}}
+{{- if .Values.clientCheck.internalHeader }}
+checksum/client-check: {{ include (print $.Template.BasePath "/client-check-configmap.yaml") . | sha256sum }}
 {{- end }}
 {{- end }}
 
-{{- define "co2-calculator.clientAllowlist.volume" -}}
-{{- if .Values.clientAllowlist.allowedCidrs }}
-- name: client-allowlist
+{{- define "co2-calculator.clientCheck.volume" -}}
+{{- if .Values.clientCheck.internalHeader }}
+- name: client-check
   configMap:
-    name: {{ include "co2-calculator.fullname" . }}-client-allowlist
+    name: {{ include "co2-calculator.fullname" . }}-client-check
 {{- end }}
 {{- end }}
 
-{{- define "co2-calculator.clientAllowlist.mount" -}}
-{{- if .Values.clientAllowlist.allowedCidrs }}
-- name: client-allowlist
-  mountPath: /etc/nginx/client-allowlist
+{{- define "co2-calculator.clientCheck.mount" -}}
+{{- if .Values.clientCheck.internalHeader }}
+- name: client-check
+  mountPath: /etc/nginx/client-check
   readOnly: true
 {{- end }}
 {{- end }}

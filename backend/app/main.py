@@ -597,14 +597,11 @@ app.add_middleware(RequestOriginMiddleware)
 # including the ones a route builds itself (#2943).
 app.add_middleware(SessionRenewalMiddleware)
 
-# Registered last, so it runs first: a client outside the allowed networks
-# gets a 403 before any session or origin work (#3196).
+# Registered last, so it runs first: a client outside the institution
+# network gets a 403 before any session or origin work (#3196).
 app.add_middleware(
     ClientNetworkMiddleware,
-    allowed_cidrs=settings.CLIENT_ALLOWED_CIDRS,
-    # uvicorn's own variable, not a Settings field: see
-    # assert_proxy_trust_settings.
-    trusted_proxies=os.environ.get("FORWARDED_ALLOW_IPS", ""),
+    internal_header=settings.CLIENT_INTERNAL_HEADER,
 )
 
 # Must run after every add_middleware() call above -- see the function's
