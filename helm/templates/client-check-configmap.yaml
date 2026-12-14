@@ -1,0 +1,27 @@
+{{- if hasKey .Values "clientAllowlist" }}
+{{- /* A chart with the header check ignores the old lists: without this
+     stop, the check would turn off with no error. */}}
+{{- fail "clientAllowlist is removed: set clientCheck.internalHeader to the header that your load balancer sets, and delete clientAllowlist" }}
+{{- end }}
+{{- with .Values.clientCheck.internalHeader }}
+{{- /* The name goes into an nginx variable: only a header name may pass. */}}
+{{- if not (regexMatch "^[A-Za-z0-9-]+$" .) }}
+{{- fail (printf "clientCheck.internalHeader: %q is not a header name, for example X-Example-Internal" .) }}
+{{- end }}
+# Sets $client_outside of the frontend and docs nginx (#3196). A header that
+# is present and is not TRUE means an outside client. No header is a call
+# that did not pass the load balancer: the kubelet or another pod.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "co2-calculator.fullname" $ }}-client-check
+  labels:
+    {{- include "co2-calculator.labels" $ | nindent 4 }}
+data:
+  map.conf: |
+    map $http_{{ . | lower | replace "-" "_" }} $client_outside {
+      default 1;
+      "" 0;
+      "~*^true$" 0;
+    }
+{{- end }}

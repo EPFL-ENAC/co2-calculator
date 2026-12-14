@@ -40,7 +40,7 @@ spec:
         {{- with .Values.frontend.podAnnotations }}
         {{- toYaml . | nindent 8 }}
         {{- end }}
-        {{- with include "co2-calculator.clientAllowlist.annotation" . | trim }}{{ . | nindent 8 }}{{- end }}
+        {{- with include "co2-calculator.clientCheck.annotation" . | trim }}{{ . | nindent 8 }}{{- end }}
     spec:
       serviceAccountName: {{ include "co2-calculator.serviceAccountName" . }}
       {{- with .Values.global.imagePullSecrets }}
@@ -117,7 +117,7 @@ spec:
               mountPath: /var/cache/nginx
             - name: run
               mountPath: /var/run
-            {{- with include "co2-calculator.clientAllowlist.mount" . | trim }}{{ . | nindent 12 }}{{- end }}
+            {{- with include "co2-calculator.clientCheck.mount" . | trim }}{{ . | nindent 12 }}{{- end }}
             # Theme of the institution, and the files that replace the
             # neutral defaults of the image (#3244).
             - name: institution
@@ -143,7 +143,7 @@ spec:
           emptyDir: {}
         - name: tmp
           emptyDir: {}
-        {{- with include "co2-calculator.clientAllowlist.volume" . | trim }}{{ . | nindent 8 }}{{- end }}
+        {{- with include "co2-calculator.clientCheck.volume" . | trim }}{{ . | nindent 8 }}{{- end }}
       {{- with .Values.frontend.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}

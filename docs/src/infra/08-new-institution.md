@@ -150,10 +150,10 @@ card, and it shows the file as it is. To make the illustration pale, put the
 opacity in the file. The default file draws its icons at 25 % opacity on a
 white tile.
 
-### The page for clients outside the networks
+### The page for clients outside the network
 
-If the chart sets `clientAllowlist.allowedCidrs`, a client outside these
-networks gets `offnet.html` and no other file. The default page has
+If the chart sets `clientCheck.internalHeader`, a client that the load
+balancer marks as outside gets `offnet.html` and no other file. The default page has
 neutral texts in English and French, with no name and no contact.
 
 To replace it, write one self-contained `offnet.html`. Put the texts, the

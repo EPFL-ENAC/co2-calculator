@@ -589,13 +589,13 @@ podDisruptionBudget:
   minAvailable: 1
   maxUnavailable: ""
 
-# Clients outside allowedCidrs get an info page on /, a redirect to it on
-# /docs and a 403 on /api (#3196). An empty list turns the check off.
-clientAllowlist:
-  # -- CIDRs of the clients the app serves, for example the campus and VPN networks
-  allowedCidrs: []
-  # -- Every proxy in front of the pods (router pods, each load balancer). The client is the right-most X-Forwarded-For address outside them, so a proxy that is missing here becomes the client: if allowedCidrs holds its address, every client gets in. Must equal backend.env.FORWARDED_ALLOW_IPS
-  trustedProxies: []
+# Clients outside the institution network get an info page on /, a redirect
+# to it on /docs and a 403 on /api (#3196). The load balancer decides who is
+# inside. Turn networkPolicies on with it: a caller that reaches a pod
+# without the load balancer sends no header and gets in.
+clientCheck:
+  # -- Name of the header that the load balancer sets to TRUE for a client inside the institution network, for example X-Example-Internal. A request with another value is an outside client. The load balancer must replace a header that the client sends. Empty turns the check off
+  internalHeader: ""
 
 networkPolicies:
   # -- Create NetworkPolicies that limit the traffic to the pods
