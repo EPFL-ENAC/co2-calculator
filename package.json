@@ -15,5 +15,5 @@
     "@evilmartians/lefthook": "=2.3.1",
     "prettier": "=3.10.2"
   },
-  "version": "1.5.6"
+  "version": "1.5.7"
 }
