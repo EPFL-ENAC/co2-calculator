@@ -9,7 +9,7 @@ import {
 import type { SimulatorPlan } from '@/stores/simulatorPlans';
 import type { FlatUserPermissions } from '@/utils/permission';
 import { useModuleStore } from '@/stores/modules';
-import { CARBON_PROJECT } from '@/constant/carbon-project';
+import { CARBON_PROJECT, type CarbonProject } from '@/constant/carbon-project';
 
 export interface Unit {
   id: number;
@@ -70,6 +70,8 @@ export interface WorkspaceHomePayload {
   project_plans: SimulatorPlan[];
   /** Freshly computed permissions, fanned out to the auth store by the guard. */
   permissions?: FlatUserPermissions;
+  /** The tools this deployment serves (#3429); the frontend hides the others. */
+  enabled_tools: CarbonProject[];
 }
 
 export const useWorkspaceStore = defineStore(
@@ -88,6 +90,17 @@ export const useWorkspaceStore = defineStore(
     const carbonReportsLoading = ref(false);
     const carbonReportsError = ref<Error | null>(null);
     const selectedCarbonReport = ref<CarbonReport | null>(null);
+    // Empty until the workspace-home payload gives the list: a tool is hidden
+    // until the backend says that it is on (#3429).
+    const enabledTools = ref<CarbonProject[]>([]);
+
+    function setEnabledTools(tools: CarbonProject[]) {
+      enabledTools.value = tools;
+    }
+
+    function isToolEnabled(tool: CarbonProject): boolean {
+      return enabledTools.value.includes(tool);
+    }
 
     // Fetch carbon report for a unit of a given year
     // /unit/{unit_id}/year/{year}/
@@ -162,6 +175,7 @@ export const useWorkspaceStore = defineStore(
             skipErrorCodes: [403, 404],
           })
           .json()) as WorkspaceHomePayload;
+        setEnabledTools(data.enabled_tools);
         selectedCarbonReport.value = {
           id: data.carbon_report_id,
           unit_id: unitId,
@@ -314,6 +328,9 @@ export const useWorkspaceStore = defineStore(
       carbonReportsLoading,
       carbonReportsError,
       selectedCarbonReport,
+      enabledTools,
+      setEnabledTools,
+      isToolEnabled,
       fetchWorkspaceHome,
       createCarbonReport,
       selectCarbonReportForYear,

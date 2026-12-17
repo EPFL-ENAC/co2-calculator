@@ -64,7 +64,11 @@ const MOCK_UNIT = {
  *  - professional-travel (2): enabled, validated with stats, but the user
  *    has NO access → greyed out.
  */
-export async function mockHomeBackend(page: Page): Promise<void> {
+export async function mockHomeBackend(
+  page: Page,
+  // The tools the deployment serves (#3429); every tool by default.
+  enabledTools: string[] = ['calculator', 'explorer', 'planner'],
+): Promise<void> {
   // Catch-all registered FIRST = lowest priority under Playwright's LIFO
   // route evaluation, so it only absorbs calls the specific routes below
   // don't claim (workspace selector bar units refresh, i18n discovery, …).
@@ -93,6 +97,7 @@ export async function mockHomeBackend(page: Page): Promise<void> {
       contentType: 'application/json',
       body: JSON.stringify({
         carbon_report_id: 42,
+        enabled_tools: enabledTools,
         year_config: {
           year: 2024,
           is_started: true,

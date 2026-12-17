@@ -3,13 +3,14 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.api.deps import get_current_user, get_db
+from app.api.deps import get_current_user, get_db, tool_enabled
 from app.core.logging import get_logger
 from app.core.policy import (
     require_module_unit_scope,
     require_report_access,
     require_unit_access,
 )
+from app.core.tools import Tool
 from app.db import SessionLocal
 from app.models.carbon_project import CarbonProject
 from app.models.carbon_report import CarbonReport, CarbonReportType
@@ -85,7 +86,11 @@ logger = get_logger(__name__)
 router = APIRouter()
 
 
-@router.get("/unit/{unit_id}/", response_model=list[CarbonReportRead])
+@router.get(
+    "/unit/{unit_id}/",
+    response_model=list[CarbonReportRead],
+    dependencies=[Depends(tool_enabled(Tool.CALCULATOR))],
+)
 async def list_carbon_reports_by_unit(
     unit_id: int,
     db: AsyncSession = Depends(get_db),
@@ -98,7 +103,11 @@ async def list_carbon_reports_by_unit(
     return await service.list_by_unit(unit_id)
 
 
-@router.get("/unit/{unit_id}/year/{year}/", response_model=CarbonReportRead)
+@router.get(
+    "/unit/{unit_id}/year/{year}/",
+    response_model=CarbonReportRead,
+    dependencies=[Depends(tool_enabled(Tool.CALCULATOR))],
+)
 async def get_carbon_report_by_unit_and_year(
     unit_id: int,
     year: int,
@@ -115,7 +124,12 @@ async def get_carbon_report_by_unit_and_year(
     return report
 
 
-@router.post("/", response_model=CarbonReportRead, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/",
+    response_model=CarbonReportRead,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(tool_enabled(Tool.CALCULATOR))],
+)
 async def create_carbon_report(
     report: CarbonReportCreate,
     db: AsyncSession = Depends(get_db),
@@ -133,6 +147,7 @@ async def create_carbon_report(
 @router.get(
     "/simulator/explore/unit/{unit_id}/",
     response_model=CarbonReportRead,
+    dependencies=[Depends(tool_enabled(Tool.EXPLORER))],
 )
 async def get_simulator_explore_carbon_report(
     unit_id: int,
@@ -166,6 +181,7 @@ async def get_simulator_explore_carbon_report(
     "/simulator/explore/unit/{unit_id}/",
     response_model=CarbonReportRead,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(tool_enabled(Tool.EXPLORER))],
 )
 async def create_simulator_explore_carbon_report(
     unit_id: int,

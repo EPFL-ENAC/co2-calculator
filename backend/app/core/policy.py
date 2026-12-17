@@ -9,6 +9,7 @@ from app.core.logging import _sanitize_for_log as sanitize
 from app.core.logging import get_logger
 from app.core.plan_policy import PlanPolicy
 from app.core.role_priority import pick_role_for_institutional_id
+from app.core.tools import require_report_tool
 from app.models.carbon_project import CarbonProject
 from app.models.carbon_report import CarbonReportType
 from app.models.module_type import ModuleTypeEnum
@@ -526,6 +527,20 @@ def has_global_or_principal_access_for_unit(
     )
 
 
+async def load_report_project(db: AsyncSession, report: Any) -> CarbonProject | None:
+    """Load a report's project and refuse it when its tool is off (#3429).
+
+    Every report-addressed gate loads the project through here, so a report
+    id cannot reach the Calculator, the Explorer or the Planner while that
+    tool is off for the deployment.
+    """
+    project = None
+    if report.carbon_project_id is not None:
+        project = await db.get(CarbonProject, report.carbon_project_id)
+    require_report_tool(project)
+    return project
+
+
 async def require_plan_scope_for_report(
     db: AsyncSession, current_user: User, report: Any, action: str
 ) -> CarbonProject | None:
@@ -540,9 +555,7 @@ async def require_plan_scope_for_report(
     function already loaded (#2050 J4). ``None`` when the report has no
     project.
     """
-    if report.carbon_project_id is None:
-        return None
-    project = await db.get(CarbonProject, report.carbon_project_id)
+    project = await load_report_project(db, report)
     if (
         project is not None
         and project.carbon_report_type == CarbonReportType.SIMULATOR_PLAN
@@ -682,21 +695,20 @@ async def check_module_permission_for_report(
     Returns the loaded ``Unit`` so callers can reuse it (e.g. for travel
     filters or principal/global checks) without re-fetching.
     """
-    if report.carbon_project_id is not None:
-        project = await db.get(CarbonProject, report.carbon_project_id)
-        if project is not None and project.carbon_report_type in (
-            CarbonReportType.SIMULATOR_EXPLORE,
-            CarbonReportType.SIMULATOR_PLAN,
-        ):
-            unit = await db.get(Unit, report.unit_id)
-            if unit is None:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"Unit {report.unit_id} not found",
-                )
-            require_unit_access(current_user, unit)
-            require_explore_ownership(current_user, project)
-            return unit
+    project = await load_report_project(db, report)
+    if project is not None and project.carbon_report_type in (
+        CarbonReportType.SIMULATOR_EXPLORE,
+        CarbonReportType.SIMULATOR_PLAN,
+    ):
+        unit = await db.get(Unit, report.unit_id)
+        if unit is None:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Unit {report.unit_id} not found",
+            )
+        require_unit_access(current_user, unit)
+        require_explore_ownership(current_user, project)
+        return unit
     return await check_module_permission_for_unit(
         current_user=current_user,
         module_id=module_id,

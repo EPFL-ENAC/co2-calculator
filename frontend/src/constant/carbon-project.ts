@@ -3,8 +3,12 @@
  *
  * Each project stores its data in its own `carbon_reports` row, so this decides
  * where a page reads and — more importantly — writes. Pages declare it on their
- * route (`meta.carbonProject`); routes that declare nothing are the Calculator,
- * which is the only project addressed by unit + year.
+ * route (`meta.carbonProject`); routes that declare nothing address the
+ * Calculator, which is the only project addressed by unit + year.
+ *
+ * The same names are the tools a deployment can turn off (#3429): the backend
+ * sends the enabled ones as `enabled_tools`. A route that declares a project
+ * is a page of that tool. The shared pages (home, documentation) declare none.
  *
  * The values are names, not the legacy 0/1/2 codes: those were the
  * `carbon_project_type` query param the backend dropped in #1556, and the
@@ -22,7 +26,7 @@ export type CarbonProject =
 
 declare module 'vue-router' {
   interface RouteMeta {
-    /** Simulator routes declare theirs; the Calculator's routes declare none. */
+    /** The tool this page belongs to; shared pages declare none. */
     carbonProject?: CarbonProject;
   }
 }
@@ -31,6 +35,14 @@ export function resolveCarbonProject(
   meta: { carbonProject?: CarbonProject } | undefined,
 ): CarbonProject {
   return meta?.carbonProject ?? CARBON_PROJECT.calculator;
+}
+
+/** False when the route is a page of a tool that this deployment turned off. */
+export function isRouteToolEnabled(
+  meta: { carbonProject?: CarbonProject } | undefined,
+  enabledTools: readonly CarbonProject[],
+): boolean {
+  return !meta?.carbonProject || enabledTools.includes(meta.carbonProject);
 }
 
 /**

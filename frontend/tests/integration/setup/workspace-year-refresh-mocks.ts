@@ -141,6 +141,7 @@ export async function mockWorkspaceBackend(
         contentType: 'application/json',
         body: JSON.stringify({
           carbon_report_id: unitId === 20 ? 43 : 42,
+          enabled_tools: ['calculator', 'explorer', 'planner'],
           year_config: null,
           stats: buildReportStats(),
         }),

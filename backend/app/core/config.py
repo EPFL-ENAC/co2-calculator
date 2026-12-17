@@ -730,6 +730,30 @@ class Settings(BaseSettings):
         ),
     )
 
+    # Tool visibility (issue #3429). A deployment that needs only some of
+    # the tools turns the others off. Boot refuses "all off" (app lifespan).
+    TOOL_CALCULATOR_ENABLED: bool = Field(
+        default=True,
+        description=(
+            "Serve the Calculator: the unit and year reports, their data "
+            "entry and their results. False answers 404 on those routes."
+        ),
+    )
+    TOOL_EXPLORER_ENABLED: bool = Field(
+        default=True,
+        description=(
+            "Serve the Explorer (Simulator Explore sandboxes). False answers "
+            "404 on its routes and on every report of an Explore project."
+        ),
+    )
+    TOOL_PLANNER_ENABLED: bool = Field(
+        default=True,
+        description=(
+            "Serve the Planner (Simulator Plans). False answers 404 on "
+            "``/project-plans`` and on every report of a plan."
+        ),
+    )
+
     # Year Configuration Bounds (issue #1204)
     MIN_CONFIGURABLE_YEAR: int = Field(
         default=2025,

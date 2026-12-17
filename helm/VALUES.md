@@ -37,6 +37,9 @@ no description has only a comment in `values.yaml`. The chart
 | backend.env.FRONTEND_URL | string | `""` |  |
 | backend.env.CSRF_ADDITIONAL_ORIGINS | string | `""` |  |
 | backend.env.ACCRED_AUTHORIZATION_HEALTHCHECK_URL | string | `"https://url-you-want-to-check"` |  |
+| backend.env.TOOL_CALCULATOR_ENABLED | string | `"true"` |  |
+| backend.env.TOOL_EXPLORER_ENABLED | string | `"true"` |  |
+| backend.env.TOOL_PLANNER_ENABLED | string | `"true"` |  |
 | backend.env.MIN_CONFIGURABLE_YEAR | string | `"2025"` |  |
 | backend.env.APP_MIN_REDUCTION_YEAR | string | `"1990"` |  |
 | backend.env.APP_MAX_REDUCTION_YEAR | string | `"2050"` |  |

@@ -353,6 +353,39 @@ font server and put its URLs in `theme.conf`.
 
 The backend also needs `DB_URL` and `FRONTEND_URL`. They have no default.
 
+### Choose the tools
+
+The app has three tools: the Calculator, the Explorer and the Planner.
+Each tool is on by default. To turn a tool off, set its variable to
+`false` in the environment of the backend, under `backend.env` in the
+Helm values:
+
+```yaml
+backend:
+  env:
+    TOOL_CALCULATOR_ENABLED: "false"
+    TOOL_EXPLORER_ENABLED: "true"
+    TOOL_PLANNER_ENABLED: "false"
+```
+
+| Variable                  | Tool       | Off removes                                         |
+| ------------------------- | ---------- | --------------------------------------------------- |
+| `TOOL_CALCULATOR_ENABLED` | Calculator | the data entry pages and the results of a unit year |
+| `TOOL_EXPLORER_ENABLED`   | Explorer   | the exploration page and its report                 |
+| `TOOL_PLANNER_ENABLED`    | Planner    | the project plans                                   |
+
+The backend applies the setting. It answers 404 on each route of a tool
+that is off. The frontend reads the list from the backend and hides the
+home section and the pages of that tool. The frontend has no variable for
+this.
+
+Restart the backend after a change. The backend does not start when the
+three variables are `false`.
+
+The back-office stays the same with a tool off. With the Calculator off,
+the home page still needs a unit, an open year and the report of that
+unit for that year. The unit sync makes that report.
+
 ## Limits today
 
 A new institution can change everything that people see. It cannot use

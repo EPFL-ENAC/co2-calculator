@@ -153,6 +153,7 @@ export async function mockRefusedWorkspaceBackend(
       contentType: 'application/json',
       body: JSON.stringify({
         carbon_report_id: 42,
+        enabled_tools: ['calculator', 'explorer', 'planner'],
         year_config: null,
         stats: buildReportStats(),
       }),

@@ -63,6 +63,7 @@ const routes: RouteRecordRaw[] = [
           requiresAuth: true,
           note: 'Results – Print/PDF preview (no chrome)',
           breadcrumb: false,
+          carbonProject: CARBON_PROJECT.calculator,
         },
       },
     ],
@@ -237,6 +238,7 @@ const routes: RouteRecordRaw[] = [
                   moduleEdit: true,
                   note: 'Module - data entry (edit permission required)',
                   breadcrumb: false,
+                  carbonProject: CARBON_PROJECT.calculator,
                 },
               },
               {
@@ -247,6 +249,7 @@ const routes: RouteRecordRaw[] = [
                   requiresAuth: true,
                   note: 'Results - Consolidated overview across all modules',
                   breadcrumb: false,
+                  carbonProject: CARBON_PROJECT.calculator,
                 },
               },
               {

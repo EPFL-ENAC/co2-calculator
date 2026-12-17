@@ -11,6 +11,7 @@ import {
 } from '@quasar/extras/material-icons-outlined';
 import { computed, defineAsyncComponent, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { CARBON_PROJECT } from '@/constant/carbon-project';
 import { MODULES_LIST } from '@/constant/modules';
 import { useWorkspaceStore } from '@/stores/workspace';
 import { useAuthStore } from '@/stores/auth';
@@ -108,7 +109,10 @@ const calculatorUpdates = computed(() => {
     <div class="page-grid">
       <!-- CO₂ Calculator — title/text/actions sit on the page (no card),
            only the chart + updates panel is bordered. -->
-      <section class="co2-calculator">
+      <section
+        v-if="workspaceStore.isToolEnabled(CARBON_PROJECT.calculator)"
+        class="co2-calculator"
+      >
         <div class="row items-start justify-between no-wrap q-mb-md">
           <div class="row items-center q-gutter-sm">
             <q-icon :name="outlinedCalculate" size="md" color="info" />
@@ -352,9 +356,14 @@ const calculatorUpdates = computed(() => {
     </div>
 
     <!-- Full-width grey band, breaks out of the centred page-grid. -->
-    <CO2ProjectPlanner />
+    <CO2ProjectPlanner
+      v-if="workspaceStore.isToolEnabled(CARBON_PROJECT.planner)"
+    />
 
-    <div class="page-grid">
+    <div
+      v-if="workspaceStore.isToolEnabled(CARBON_PROJECT.explorer)"
+      class="page-grid"
+    >
       <CO2Explorer />
     </div>
   </q-page>
