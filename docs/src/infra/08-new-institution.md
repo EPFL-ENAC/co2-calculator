@@ -375,9 +375,9 @@ frontend:
 A value that is not `true`, `false` or empty stops the frontend at
 startup. Restart the frontend after a change.
 
-This setting only hides the section. It does not change the rights: the
-pages and the API of a hidden tool still answer a user who has the
-address and the role.
+A page of a hidden tool shows a notice that tells the user to contact
+the administrator. This setting does not change the rights: the API of a
+hidden tool still answers a user who has the role.
 
 ## Limits today
 

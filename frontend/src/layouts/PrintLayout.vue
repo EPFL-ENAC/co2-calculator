@@ -1,12 +1,13 @@
 <template>
   <q-layout view="lHh Lpr lFf" class="print-layout">
     <q-page-container>
-      <router-view />
+      <ToolRouterView />
     </q-page-container>
   </q-layout>
 </template>
 
 <script setup lang="ts">
+import ToolRouterView from '@/components/organisms/layout/ToolRouterView.vue';
 import { providePrintMode } from '@/composables/print/usePrintMode';
 
 providePrintMode(true);
