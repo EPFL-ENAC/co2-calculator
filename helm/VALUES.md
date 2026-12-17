@@ -197,6 +197,9 @@ no description has only a comment in `values.yaml`. The chart
 | frontend.env.APP_MATOMO_SITE_ID | string | `""` |  |
 | frontend.env.APP_PLANNER_MIN_YEAR | string | `""` |  |
 | frontend.env.APP_PLANNER_MAX_YEAR | string | `""` |  |
+| frontend.env.APP_TOOL_CALCULATOR_ENABLED | string | `""` |  |
+| frontend.env.APP_TOOL_EXPLORER_ENABLED | string | `""` |  |
+| frontend.env.APP_TOOL_PLANNER_ENABLED | string | `""` |  |
 | frontend.env.APP_DEMO_MODE | string | `"false"` |  |
 | frontend.env.APP_PRODUCTION_URL | string | `""` |  |
 | frontend.institutionAssets.image | string | `""` | Image that holds the institution folder, with its tag. An init container runs it: the image copies the folder into the volume at /out |

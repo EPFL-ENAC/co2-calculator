@@ -400,6 +400,11 @@ frontend:
     # Required, usually in values.env of the institution folder.
     APP_PLANNER_MIN_YEAR: ""
     APP_PLANNER_MAX_YEAR: ""
+    # Tools of the home page (#3429). "false" hides the section of a tool,
+    # and an empty value leaves it on. The backend does not change.
+    APP_TOOL_CALCULATOR_ENABLED: ""
+    APP_TOOL_EXPLORER_ENABLED: ""
+    APP_TOOL_PLANNER_ENABLED: ""
     # Demo instance: "true" replaces the whole app with a notice linking to
     # APP_PRODUCTION_URL, which is then required. Enabled per-cluster in the
     # ops repo only for the demo.

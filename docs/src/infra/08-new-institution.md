@@ -353,6 +353,32 @@ font server and put its URLs in `theme.conf`.
 
 The backend also needs `DB_URL` and `FRONTEND_URL`. They have no default.
 
+### Choose the tools
+
+The home page has three tools: the Calculator, the Explorer and the
+Planner. Each tool is on by default. To hide a tool, set its variable to
+`false`, in `values.env` or under `frontend.env` in the Helm values:
+
+```yaml
+frontend:
+  env:
+    APP_TOOL_CALCULATOR_ENABLED: "false"
+    APP_TOOL_PLANNER_ENABLED: "false"
+```
+
+| Variable                      | Hides the home section of |
+| ----------------------------- | ------------------------- |
+| `APP_TOOL_CALCULATOR_ENABLED` | the Calculator            |
+| `APP_TOOL_EXPLORER_ENABLED`   | the Explorer              |
+| `APP_TOOL_PLANNER_ENABLED`    | the Planner               |
+
+A value that is not `true`, `false` or empty stops the frontend at
+startup. Restart the frontend after a change.
+
+This setting only hides the section. It does not change the rights: the
+pages and the API of a hidden tool still answer a user who has the
+address and the role.
+
 ## Limits today
 
 A new institution can change everything that people see. It cannot use

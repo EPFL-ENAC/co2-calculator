@@ -90,7 +90,8 @@ APP_MATOMO_URL APP_OPS_ARGOCD_URL APP_OPS_GRAFANA_DASHBOARD_URL
 APP_OPS_GRAFANA_GRAPHS_URL APP_OPS_LOGS_URL APP_OPS_OPENSHIFT_URL
 APP_PLANNER_MAX_YEAR APP_PLANNER_MIN_YEAR APP_PRODUCTION_URL
 APP_ROLES_DOC_URL APP_SENTRY_DSN APP_SOURCE_CODE_URL APP_STRATEGY_URL_EN
-APP_STRATEGY_URL_FR APP_USER_DOC_SOURCE_URL APP_USER_DOC_URL
+APP_STRATEGY_URL_FR APP_TOOL_CALCULATOR_ENABLED APP_TOOL_EXPLORER_ENABLED
+APP_TOOL_PLANNER_ENABLED APP_USER_DOC_SOURCE_URL APP_USER_DOC_URL
 "
 
 fail() {
@@ -232,6 +233,14 @@ if ! printenv | awk -v env_file="${ENV_FILE}" -v app_names="$(echo ${APP_NAMES})
     gsub(/^[ \t]+|[ \t]+$/, "", demo)
     if (demo == "true" && empty("APP_PRODUCTION_URL")) {
       fail("APP_PRODUCTION_URL is required with APP_DEMO_MODE=true")
+    }
+    # A tool is on unless its value is false (#3429). A typing error must
+    # stop the startup: it would leave on a tool that must be off.
+    split("APP_TOOL_CALCULATOR_ENABLED APP_TOOL_EXPLORER_ENABLED APP_TOOL_PLANNER_ENABLED", tools, " ")
+    for (i = 1; i in tools; i++) {
+      if (!empty(tools[i]) && values[tools[i]] !~ /^(true|false)$/) {
+        fail(tools[i] " must be true or false")
+      }
     }
     # The texts add a page path after these URLs.
     split("APP_USER_DOC_URL APP_BACKOFFICE_DOC_URL", slash, " ")
