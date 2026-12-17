@@ -22,7 +22,7 @@ export type CarbonProject =
 
 declare module 'vue-router' {
   interface RouteMeta {
-    /** Simulator routes declare theirs; the Calculator's routes declare none. */
+    /** The tool of the page. A page with none belongs to no tool (home). */
     carbonProject?: CarbonProject;
   }
 }

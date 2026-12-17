@@ -266,6 +266,14 @@ export default {
     en: 'Only the project creator can delete this project.',
     fr: 'Seul le créateur du projet peut supprimer ce projet.',
   },
+  tool_off_title: {
+    en: 'This tool is not available',
+    fr: "Cet outil n'est pas disponible",
+  },
+  tool_off_message: {
+    en: 'This tool is turned off for your institution. Please contact your administrator.',
+    fr: 'Cet outil est désactivé pour votre institution. Veuillez contacter votre administrateur.',
+  },
   home_co2_badge_label: {
     en: '≈ {mg} mg CO₂ / visit',
     fr: '≈ {mg} mg CO₂ / visite',
