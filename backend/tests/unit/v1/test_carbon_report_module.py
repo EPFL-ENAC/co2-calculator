@@ -12,6 +12,7 @@ import pytest
 from fastapi import HTTPException
 
 import app.api.v1.carbon_report_module as crm
+from app.core.config import get_settings
 from app.core.constants import ModuleStatus
 from app.core.role_priority import pick_role_for_institutional_id, role_priority_case
 from app.models.carbon_project import CarbonProject
@@ -782,3 +783,47 @@ async def test_get_entry_is_scoped_to_addressed_module_and_type():
     svc.get.assert_awaited_once_with(
         5, module.id, DataEntryTypeEnum.member.value, institutional_id_filter=None
     )
+
+
+# ── top-class breakdown over combined units ───────────────────────────────────
+
+
+async def _breakdown_module_ids(combine_unit_ids: list[int]) -> list[int]:
+    """Run the breakdown for report module 99 and return the modules it read."""
+    report, module = _resolved(module_id=99)
+    svc = MagicMock()
+    svc.get_top_class_breakdown = AsyncMock(return_value=[])
+    svc.enrich_breakdown_with_labels = AsyncMock(return_value=[])
+    with (
+        patch.object(
+            crm, "resolve_report_module", AsyncMock(return_value=(report, module))
+        ),
+        patch.object(crm, "check_module_permission_for_report", AsyncMock()),
+        patch.object(crm, "check_module_permission_for_unit", AsyncMock()),
+        patch.object(crm, "get_module_id_for_unit_year", AsyncMock(return_value=55)),
+        patch.object(crm, "DataEntryEmissionService", return_value=svc),
+    ):
+        await crm.get_top_class_breakdown(
+            carbon_report_id=1,
+            module_id="equipment",
+            combine_unit_ids=combine_unit_ids,
+            lang="en",
+            db=MagicMock(),
+            current_user=_user(),
+        )
+    return svc.get_top_class_breakdown.await_args.kwargs["carbon_report_module_ids"]
+
+
+@pytest.mark.asyncio
+async def test_breakdown_adds_the_calculator_report_of_a_combined_unit():
+    assert await _breakdown_module_ids([1, 2]) == [99, 55]
+
+
+@pytest.mark.asyncio
+async def test_breakdown_skips_combined_units_when_the_calculator_is_off(
+    monkeypatch,
+):
+    """A combined unit adds Calculator data, so it drops out (#3429)."""
+    monkeypatch.setattr(get_settings(), "TOOL_CALCULATOR_ENABLED", False)
+
+    assert await _breakdown_module_ids([2]) == [99]
