@@ -63,7 +63,6 @@ const routes: RouteRecordRaw[] = [
           requiresAuth: true,
           note: 'Results – Print/PDF preview (no chrome)',
           breadcrumb: false,
-          carbonProject: CARBON_PROJECT.calculator,
         },
       },
     ],

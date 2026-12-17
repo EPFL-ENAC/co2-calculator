@@ -14,6 +14,7 @@ from fastapi import HTTPException
 import app.api.v1.workspace_home as wh_module
 from app.core.config import get_settings
 from app.core.tools import Tool
+from app.models.user import OwnScope, Role, RoleName, User
 
 
 def _db(module_state_rows=None):
@@ -157,8 +158,6 @@ async def test_payload_carries_freshly_computed_permissions(monkeypatch):
 
 def _home_call(monkeypatch):
     """A unit member's home load with no plan; returns (db, plan service, user)."""
-    from app.models.user import OwnScope, Role, RoleName, User
-
     _patch_common(monkeypatch, existing_report=_report())
     plan_service = MagicMock()
     plan_service.list_plans = AsyncMock(return_value=[])

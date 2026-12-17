@@ -74,8 +74,8 @@ how a project maps to a unit there.
 ## Frontend
 
 - `CARBON_PROJECT` names are the tool names. A route that declares
-  `meta.carbonProject` is a page of that tool. `module`, `results` and
-  `results-print` now declare `calculator`. Home, documentation and the
+  `meta.carbonProject` is a page of that tool. `module` and `results` now
+  declare `calculator`. Home, documentation and the
   back-office declare nothing and stay shared.
 - The workspace store keeps `enabledTools`. `workspaceGuard` sends a page
   of a tool that is off to the home page (`redirectIfToolIsOff`).
@@ -90,6 +90,10 @@ how a project maps to a unit there.
 - The back-office with the Calculator off. Reporting, data management and
   year configuration stay as they are. The Explorer needs the factors and
   the year configuration that those pages manage.
+- The other back-office routes: `/sync/*` (dispatch with a back-office
+  permission, recalculation, recompute), `/audit/*` and `GET /files/{path}`.
+- The planner prefill. With the Calculator off, a plan still copies the
+  Calculator entries of its reference year.
 - The three print pages. They are outside the workspace route, so the
   guard does not redirect them. The backend refuses their data with 404.
 
