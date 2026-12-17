@@ -60,6 +60,8 @@ test.describe('tool visibility (#3429)', () => {
     const notice = page.locator('.tool-off-notice');
     await expect(notice).toBeVisible({ timeout: 15000 });
     await expect(notice).toContainText('This tool is not available');
+    // The module sidebar belongs to the Calculator.
+    await expect(page.getByText('View results')).toHaveCount(0);
 
     await notice.getByRole('link').click();
     await expect(page).toHaveURL(/\/home$/);

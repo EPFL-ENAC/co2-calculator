@@ -45,6 +45,8 @@ only. There is no back-office page and no database table.
 - `frontend/src/components/organisms/layout/ToolRouterView.vue`: the
   `<router-view>` of the workspace pages and of the print pages. It shows
   the notice when the tool of the route (`meta.carbonProject`) is hidden.
+- `frontend/src/layouts/MainLayout.vue`: no module sidebar when the
+  Calculator is hidden.
 - `frontend/src/router/routes.ts`: the Calculator pages (`module`,
   `results`, `results-print`) declare their tool.
 - `helm/values.yaml`, `frontend/.env.example` and the infrastructure

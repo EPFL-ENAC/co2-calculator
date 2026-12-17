@@ -6,13 +6,18 @@ import { useRoute } from 'vue-router';
 import { isBackOfficeRoute } from '@/router/routes';
 import { shellParts } from '@/router/authenticatedShell';
 import { BACKOFFICE_NAV } from '@/constant/navigation';
+import { runtimeConfig } from '@/config/runtime';
 
 const authStore = useAuthStore();
 const { user } = storeToRefs(authStore);
 const route = useRoute();
 const isBackOffice = computed(() => isBackOfficeRoute(route));
-const isModuleRoute = computed(() =>
-  ['module', 'results'].includes(String(route.name)),
+// The module sidebar belongs to the Calculator: a deployment that hides the
+// Calculator shows a notice on these pages, with no sidebar (#3429).
+const isModuleRoute = computed(
+  () =>
+    runtimeConfig.tools.calculator &&
+    ['module', 'results'].includes(String(route.name)),
 );
 </script>
 
