@@ -118,9 +118,12 @@ async def db_unavailable_handler(request: Request, exc: Exception) -> JSONRespon
         raise exc
     # One line, no traceback: an outage is not a code path to debug, and
     # handle_error has already logged which layer ran out (explain_db_wait).
+    # The driver message only: str(DBAPIError) holds the SQL and its bound
+    # parameters, which can carry user data.
+    reason = exc.orig if isinstance(exc, DBAPIError) else exc
     logger.error(
         "Database unavailable, answering 503: %s",
-        exc,
+        reason,
         extra={
             "event": "db_unavailable",
             "exception_type": type(exc).__name__,

@@ -5,7 +5,11 @@ Tests cover:
 - db_unavailable_handler
 """
 
-import importlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import psycopg
@@ -13,10 +17,8 @@ import pytest
 from fastapi import FastAPI, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
-from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 from sqlalchemy.exc import DBAPIError, IntegrityError, InterfaceError, OperationalError
 from sqlalchemy.exc import TimeoutError as SQLAlchemyTimeoutError
-from starlette.middleware.exceptions import ExceptionMiddleware
 
 from app.core.exception_handlers import (
     db_unavailable_handler,
@@ -29,15 +31,27 @@ from app.core.exceptions import (
 )
 from app.main import app as main_app
 
-app_main = importlib.import_module("app.main")
+BACKEND_ROOT = Path(__file__).resolve().parents[3]
 
-
-def _stack_exception_handlers(app: FastAPI) -> dict:
-    """The handlers ExceptionMiddleware actually holds in a built stack."""
-    node = app.middleware_stack
-    while not isinstance(node, ExceptionMiddleware):
-        node = node.app
-    return node._exception_handlers
+# Run in a child process: instrument FastAPI as opentelemetry-instrument
+# does, import app.main, and print the handlers its built stack holds.
+_STACK_PROBE = """
+import json
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+FastAPIInstrumentor().instrument()
+import app.main
+from starlette.middleware.exceptions import ExceptionMiddleware
+from sqlalchemy.exc import DBAPIError, TimeoutError
+from app.core.exceptions import PermissionDeniedError
+node = app.main.app.middleware_stack
+while not isinstance(node, ExceptionMiddleware):
+    node = node.app
+handlers = node._exception_handlers
+print(json.dumps({
+    cls.__name__: getattr(handlers.get(cls), "__name__", None)
+    for cls in (TimeoutError, DBAPIError, PermissionDeniedError)
+}))
+"""
 
 
 class TestPermissionDeniedHandler:
@@ -198,28 +212,33 @@ class TestDbUnavailableHandler:
         for exc_class in (SQLAlchemyTimeoutError, DBAPIError):
             assert main_app.exception_handlers[exc_class] is db_unavailable_handler
 
-    def test_handlers_survive_opentelemetry_instrument(self):
+    def test_handlers_survive_opentelemetry_instrument(self, tmp_path):
         """#3218: prod answered 500, not 503, on a PgBouncer outage.
 
         Under opentelemetry-instrument, exclude_per_chunk_asgi_spans() builds
         the middleware stack mid-module, and Starlette copies the handlers
         into ExceptionMiddleware at that moment: handlers registered after
-        it were in ``app.exception_handlers`` but never ran. Re-import
-        app.main the way prod boots it and look inside the built stack.
+        it were in ``app.exception_handlers`` but never ran. Import app.main
+        the way prod boots it and look inside the built stack. A child
+        process does the import, so its routers, metrics and engine do not
+        register twice in this one. It runs in tmp_path, so no .env is read.
         """
-        saved = dict(vars(app_main))
-        instrumentor = FastAPIInstrumentor()
-        instrumentor.instrument()
-        try:
-            importlib.reload(app_main)
-            handlers = _stack_exception_handlers(app_main.app)
-        finally:
-            instrumentor.uninstrument()
-            vars(app_main).update(saved)
+        result = subprocess.run(
+            [sys.executable, "-c", _STACK_PROBE],
+            cwd=tmp_path,
+            env={**os.environ, "PYTHONPATH": str(BACKEND_ROOT)},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
 
-        for exc_class in (SQLAlchemyTimeoutError, DBAPIError):
-            assert handlers.get(exc_class) is db_unavailable_handler
-        assert handlers.get(PermissionDeniedError) is not None
+        assert result.returncode == 0, result.stderr
+        handlers = json.loads(result.stdout.strip().splitlines()[-1])
+        assert handlers == {
+            "TimeoutError": "db_unavailable_handler",
+            "DBAPIError": "db_unavailable_handler",
+            "PermissionDeniedError": "permission_denied_handler",
+        }
 
     @pytest.mark.parametrize(
         "exc",
@@ -290,6 +309,8 @@ class TestDbUnavailableHandler:
         assert "exc_info" not in log.error.call_args.kwargs
         assert log.error.call_args.kwargs["extra"]["event"] == "db_unavailable"
         assert log.error.call_args.kwargs["extra"]["path"] == "/boom"
+        # The statement and its bound parameters stay out of the log.
+        assert "SELECT" not in str(log.error.call_args.args[1])
 
     @pytest.mark.parametrize(
         "exc",
