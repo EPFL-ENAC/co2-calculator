@@ -235,23 +235,17 @@ export const useYearConfigStore = defineStore('yearConfig', () => {
       ),
   );
 
-  /** Fetch the list of year-configuration rows (global, not unit-scoped). */
+  /**
+   * Fetch the list of year-configuration rows (global, not unit-scoped).
+   * Rejects on failure and keeps the last list: an empty list means "no year
+   * is open", and the guards send the user to /unauthorized on it (#3218).
+   */
   async function fetchConfiguredYears(): Promise<YearConfigurationListItem[]> {
-    try {
-      const rows = (await api
-        .get('year-configuration/')
-        .json()) as YearConfigurationListItem[];
-      configuredYears.value = rows;
-      return rows;
-    } catch (error) {
-      // Match the other store loaders (getUnits, fetchCarbonReportsForUnit):
-      // the global http hook already toasts the user, so we degrade to an empty
-      // list (startedYears resolves to nothing) instead of rejecting into
-      // callers' Promise.all.
-      console.error('Error fetching configured years:', error);
-      configuredYears.value = [];
-      return [];
-    }
+    const rows = (await api
+      .get('year-configuration/')
+      .json()) as YearConfigurationListItem[];
+    configuredYears.value = rows;
+    return rows;
   }
 
   /**

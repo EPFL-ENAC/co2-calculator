@@ -41,18 +41,25 @@ export default async function redirectToDefaultRoute(
 ) {
   const workspaceStore = useWorkspaceStore();
 
-  // Units are normally hydrated by the auth bootstrap (`GET /session`), which
-  // `authGuard` awaits before this resolver ever runs; refetch only in the
-  // rare case the guard runs before they're available.
-  if (workspaceStore.units.length === 0) {
-    await workspaceStore.getUnits();
+  // "No unit" and "no open year" come from an answer, never from a failed
+  // fetch (#3218): on a failure the user stays put and sees the notice.
+  let startedYears: Set<number>;
+  try {
+    // Units are normally hydrated by the auth bootstrap (`GET /session`),
+    // which `authGuard` awaits before this resolver ever runs; refetch only
+    // in the rare case the guard runs before they're available.
+    if (workspaceStore.units.length === 0) {
+      await workspaceStore.getUnits();
+    }
+    startedYears = await fetchStartedYears();
+  } catch (error: unknown) {
+    console.error('[redirectToDefaultRoute] navigation aborted:', error);
+    return false;
   }
   const unit = workspaceStore.units[0];
   if (!unit) {
     return resolveNoWorkspaceRoute('no-unit');
   }
-
-  const startedYears = await fetchStartedYears();
   if (startedYears.size === 0) return resolveNoWorkspaceRoute('no-open-year');
 
   return {

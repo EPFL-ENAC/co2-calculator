@@ -1,8 +1,8 @@
 ---
 status: delivered
 issue: 3218
-last_updated: 2026-11-10
-summary: Exception handlers were dropped in prod by the OTel stack rebuild; DB outages now answer 503 + Retry-After and the frontend shows a notice instead of a GlitchTip error.
+last_updated: 2026-12-17
+summary: Exception handlers were dropped in prod by the OTel stack rebuild; DB outages now answer 503 + Retry-After, the frontend shows a notice instead of a GlitchTip error, and a failed fetch no longer sends the user to /unauthorized.
 ---
 
 # 3218 — Return HTTP 503 when the database is not available
@@ -35,6 +35,49 @@ pytest the app is not instrumented, so the handlers worked there.
   translated notice that names the service ("the database is unavailable,
   not saved, try again") and sends no GlitchTip event. The caller still
   gets the `HTTPError`. A 503 with another detail stays a plain 5xx.
+- A failed fetch no longer moves the user (found while testing this fix:
+  a workspace switch during the outage showed "403: no reporting year is
+  currently open"). See the audit below.
+
+## Audit: a redirect comes from an answer, never from a failure
+
+Four loaders turned a failed fetch into empty data or into "refused", and
+the guards then read that data as a fact:
+
+| Loader                            | On failure, before   | Wrong page it caused              |
+| --------------------------------- | -------------------- | --------------------------------- |
+| `yearConfig.fetchConfiguredYears` | `[]`                 | no-open-year                      |
+| `workspace.getUnits`              | `[]`                 | no-unit                           |
+| `workspace.getUnit`               | `null`, as for a 403 | landing page, selection dropped   |
+| `workspace.fetchWorkspaceHome`    | `null`, as for a 403 | landing page or workspace-refused |
+
+Now `getUnit` and `fetchWorkspaceHome` return `null` only for a 403 or a 404. All four reject on any other failure and keep the last good data.
+`workspaceGuard` and `redirectToDefaultRoute` catch the rejection and
+return `false`: the navigation stops, and the workspace guard puts back
+the selection it had. The http hook already showed the notice.
+
+Each redirect sink and the state it reads, after the fix:
+
+| Sink                                           | Reads                      | Written only by                                         |
+| ---------------------------------------------- | -------------------------- | ------------------------------------------------------- |
+| `redirectToDefaultRoute` no-unit, no-open-year | units, configured years    | 2xx of `/session`, `users/units`, `year-configuration/` |
+| `workspaceGuard` landing, workspace-refused    | unit probe, workspace load | 2xx, or a 403/404 answer                                |
+| `WorkspaceSelectorBar` no-open-year            | configured years           | as above                                                |
+| `permissionGuard` unauthorized                 | permissions                | 2xx of `/session`, workspace load                       |
+| `http.ts` /unauthorized, login                 | a 403 or 401 answer        | the response itself                                     |
+
+Left as they are, out of scope:
+
+- `moduleEnabledGuard` fails open: if the year configuration fetch fails,
+  it lets the user in. The backend still enforces access.
+- `authGuard`: if `/session` fails with a status other than 401 on the
+  first load, the user sees the login page, and the session is not asked
+  again until a reload.
+- The backoffice and module loaders that return empty data feed no
+  redirect.
+- On a first load, a guard that stops the navigation leaves a blank page
+  under the notice. This needs `/session` to succeed and the next fetch
+  to fail.
 
 ## Tests
 
@@ -45,6 +88,10 @@ pytest the app is not instrumented, so the handlers worked there.
   connect error; asserts header, detail and log shape.
 - `frontend/tests/unit/database-unavailable-notice.spec.ts`: the notice
   shows, the raw code does not.
+- `frontend/tests/unit/workspace-guard-outage.spec.ts`: runs both guards
+  against a 503, a 500 and an aborted request, and asserts that the user
+  stays on the workspace they had. Two controls: an answered empty year
+  list still gives no-open-year, and a 403 still goes to the landing page.
 
 ## Not done
 

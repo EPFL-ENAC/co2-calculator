@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia';
+import { HTTPError } from 'ky';
 import type { PersistenceOptions } from 'pinia-plugin-persistedstate';
 import { ref } from 'vue';
 import { api } from '@/api/http';
@@ -10,6 +11,14 @@ import type { SimulatorPlan } from '@/stores/simulatorPlans';
 import type { FlatUserPermissions } from '@/utils/permission';
 import { useModuleStore } from '@/stores/modules';
 import { CARBON_PROJECT } from '@/constant/carbon-project';
+
+// The backend refused this unit (403) or does not know it (404): an answer
+// the guards act on. Any other failure is not an answer and rejects (#3218).
+function isRefusal(error: unknown): boolean {
+  return (
+    error instanceof HTTPError && [403, 404].includes(error.response.status)
+  );
+}
 
 export interface Unit {
   id: number;
@@ -139,8 +148,8 @@ export const useWorkspaceStore = defineStore(
      * states, year config, and emission breakdown (with the validated-only
      * total merged in). Hydrates `selectedCarbonReport` here (pages sharing the
      * guard only ever read `.id` off it); the guard fans the rest out to the
-     * timeline/module/yearConfig stores. Returns `null` on error (the global
-     * http hook already toasts the user).
+     * timeline/module/yearConfig stores. Returns `null` on a refusal
+     * (403/404) and rejects on any other failure.
      */
     async function fetchWorkspaceHome(
       unitId: number,
@@ -168,12 +177,13 @@ export const useWorkspaceStore = defineStore(
           year,
         };
         return data;
-      } catch (error) {
+      } catch (error: unknown) {
         carbonReportsError.value =
           error instanceof Error
             ? error
             : new Error('Failed to load workspace');
-        return null;
+        if (isRefusal(error)) return null;
+        throw error;
       } finally {
         carbonReportsLoading.value = false;
       }
@@ -264,12 +274,13 @@ export const useWorkspaceStore = defineStore(
         const allUnits = (await api.get('users/units').json()) as Unit[];
 
         units.value = allUnits || [];
-      } catch (error) {
-        console.error('Error getting units:', error);
+      } catch (error: unknown) {
+        // Keep the last list: an empty one means "no unit", and the landing
+        // guard sends the user to /unauthorized on it (#3218).
         const errorObj =
           error instanceof Error ? error : new Error('Failed to get units');
         unitsErrors.value = [errorObj];
-        units.value = [];
+        throw error;
       } finally {
         unitsLoading.value = false;
       }
@@ -284,11 +295,11 @@ export const useWorkspaceStore = defineStore(
         selectedUnit.value = (await api
           .get(`units/${id}`, { skipErrorCodes: [403, 404] })
           .json()) as Unit;
-      } catch (error) {
-        console.error('Error getting unit:', error);
+      } catch (error: unknown) {
         const errorObj =
           error instanceof Error ? error : new Error('Failed to get unit');
         unitErrors.value = [errorObj];
+        if (!isRefusal(error)) throw error;
         selectedUnit.value = null;
       } finally {
         unitLoading.value = false;
