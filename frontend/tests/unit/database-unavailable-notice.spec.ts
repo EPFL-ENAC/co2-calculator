@@ -26,6 +26,9 @@ test('a database outage shows the unavailable notice, not the raw code', async (
       }),
   );
 
+  // The confirm probe (outage.ts) answers: a blip, so a toast, no layer.
+  await page.route('**/api/v1/session', (route) => route.fulfill({ json: {} }));
+
   const component = await mount(SlowFactorsHarness, {
     props: { moduleType: 'equipment', dataEntry: 'scientific', year: '2025' },
   });

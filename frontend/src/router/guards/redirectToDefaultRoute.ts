@@ -1,4 +1,5 @@
-import type { RouteLocationNormalized } from 'vue-router';
+import { START_LOCATION, type RouteLocationNormalized } from 'vue-router';
+import { openOutage, UNKNOWN_OUTAGE_NOTICE } from '@/api/outage';
 import { useWorkspaceStore, unitSlug } from '@/stores/workspace';
 import { useYearConfigStore } from '@/stores/yearConfig';
 import { resolveNoWorkspaceRoute } from '@/utils/unauthorized';
@@ -38,6 +39,7 @@ export function pickDefaultYear(startedYears: Set<number>): number {
  */
 export default async function redirectToDefaultRoute(
   to: RouteLocationNormalized,
+  from: RouteLocationNormalized,
 ) {
   const workspaceStore = useWorkspaceStore();
 
@@ -54,6 +56,8 @@ export default async function redirectToDefaultRoute(
     startedYears = await fetchStartedYears();
   } catch (error: unknown) {
     console.error('[redirectToDefaultRoute] navigation aborted:', error);
+    // On the first navigation nothing is drawn: show the outage layer.
+    if (from === START_LOCATION) openOutage(UNKNOWN_OUTAGE_NOTICE, 'reload');
     return false;
   }
   const unit = workspaceStore.units[0];

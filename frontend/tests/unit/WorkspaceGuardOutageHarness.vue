@@ -4,7 +4,8 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import type { RouteLocationNormalized } from 'vue-router';
+import { START_LOCATION, type RouteLocationNormalized } from 'vue-router';
+import { outageRecovery, outageState } from '@/api/outage';
 import workspaceGuard from '@/router/guards/workspaceGuard';
 import redirectToDefaultRoute from '@/router/guards/redirectToDefaultRoute';
 import { WORKSPACE_ROUTE_NAME } from '@/router/routeNames';
@@ -18,6 +19,8 @@ const props = defineProps<{
   guard: 'workspace' | 'landing';
   toUnit?: string;
   noUnits?: boolean;
+  // The app's first navigation: nothing is drawn behind a failure.
+  firstNavigation?: boolean;
 }>();
 
 const result = ref('pending');
@@ -57,10 +60,11 @@ onMounted(async () => {
   ]);
 
   const to = route(props.toUnit ?? '2-unit-b');
+  const from = props.firstNavigation ? START_LOCATION : route('1-unit-a');
   const outcome =
     props.guard === 'workspace'
-      ? await workspaceGuard(to, route('1-unit-a'))
-      : await redirectToDefaultRoute(to);
+      ? await workspaceGuard(to, from)
+      : await redirectToDefaultRoute(to, from);
 
   result.value = JSON.stringify({
     outcome,
@@ -68,6 +72,10 @@ onMounted(async () => {
     units: workspaceStore.units.length,
     params: workspaceStore.selectedParams?.unit ?? null,
     unit: workspaceStore.selectedUnit?.id ?? null,
+    // First navigation only: mid-session a confirm probe may still run.
+    ...(props.firstNavigation && {
+      outage: `${outageState.value}:${outageRecovery.value}`,
+    }),
   });
 });
 </script>

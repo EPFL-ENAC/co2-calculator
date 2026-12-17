@@ -2,6 +2,7 @@ import { matClose } from '@quasar/extras/material-icons';
 import ky, { type Options } from 'ky';
 import { Notify } from 'quasar';
 import { i18n } from '@/boot/i18n';
+import { configureOutageProbe, confirmOutage, openOutage } from './outage';
 import { captureError, traceparent } from '@/utils/glitchtip';
 
 declare module 'ky' {
@@ -219,6 +220,13 @@ export const api = ky.create({
           // An outage, not a bug (#3218): its alert covers it, so no
           // GlitchTip event. The caller still gets the HTTPError: nothing
           // here resets the form that sent it.
+          if ((options as ApiOptions).skipErrorCodes?.includes(503)) return;
+          // The bootstrap GET is the probe itself: nothing is drawn yet.
+          if (isSessionCheck(req.url, req.method)) {
+            openOutage(outageNotice, 'reload');
+            return;
+          }
+          if (!confirmOutage(outageNotice)) return;
           Notify.create({
             color: 'warning',
             message: i18n.global.t(outageNotice),
@@ -288,6 +296,17 @@ export const api = ky.create({
     ],
   },
 });
+
+// Above PgBouncer's 120 s query_wait_timeout, so a queued pool still gets
+// its 503 back instead of a probe that gives up first.
+const OUTAGE_PROBE_TIMEOUT_MS = 150_000;
+
+configureOutageProbe(() =>
+  api.get(API_ME_URL, {
+    skipErrorCodes: [500, 502, 503, 504],
+    timeout: OUTAGE_PROBE_TIMEOUT_MS,
+  }),
+);
 
 // `typeof import.meta.env !== 'undefined' &&` guards this: this file can be
 // loaded by Playwright's component-test collection phase directly in Node,

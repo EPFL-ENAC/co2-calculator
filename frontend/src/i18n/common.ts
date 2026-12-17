@@ -563,6 +563,22 @@ export default {
     en: 'The database is temporarily unavailable. Your changes were not saved. Please try again in a few moments.',
     fr: 'La base de données est momentanément indisponible. Vos modifications ne sont pas enregistrées. Réessayez dans quelques instants.',
   },
+  outage_unknown_notice: {
+    en: 'The server did not answer. Your changes were not saved. Please try again in a few moments.',
+    fr: "Le serveur n'a pas répondu. Vos modifications ne sont pas enregistrées. Réessayez dans quelques instants.",
+  },
+  outage_title: {
+    en: 'Temporarily unavailable',
+    fr: 'Momentanément indisponible',
+  },
+  outage_message: {
+    en: 'This page tries again every 30 seconds. What you typed stays on the page behind this message.',
+    fr: 'Cette page réessaie toutes les 30 secondes. Ce que vous avez saisi reste sur la page derrière ce message.',
+  },
+  outage_retry: {
+    en: 'Try again',
+    fr: 'Réessayer',
+  },
   load_failed_retry: {
     en: 'This data could not be loaded. Reload the page to try again.',
     fr: 'Impossible de charger ces données. Rechargez la page pour réessayer.',

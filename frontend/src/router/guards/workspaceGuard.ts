@@ -1,4 +1,5 @@
-import type { RouteLocationNormalized } from 'vue-router';
+import { START_LOCATION, type RouteLocationNormalized } from 'vue-router';
+import { openOutage, UNKNOWN_OUTAGE_NOTICE } from '@/api/outage';
 import {
   useTimelineStore,
   useModuleStore,
@@ -217,6 +218,8 @@ export default async function workspaceGuard(
     return await loadWorkspaceFromRoute(to);
   } catch (error: unknown) {
     console.error('[workspaceGuard] navigation aborted:', error);
+    // On the first navigation nothing is drawn: show the outage layer.
+    if (from === START_LOCATION) openOutage(UNKNOWN_OUTAGE_NOTICE, 'reload');
     workspaceStore.setSelectedParams(selectedParams);
     workspaceStore.setUnit(selectedUnit);
     workspaceStore.setYear(selectedYear);

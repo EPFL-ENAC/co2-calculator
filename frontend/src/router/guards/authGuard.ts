@@ -8,6 +8,7 @@ import {
 import { authenticatedShell } from '../authenticatedShell';
 import { loginPage } from '../loginPage';
 import { clearFirstFrame } from '@/boot/first-frame';
+import { openOutage, UNKNOWN_OUTAGE_NOTICE } from '@/api/outage';
 // Authentication guard for protected routes
 
 export async function authGuard(to: RouteLocationNormalized) {
@@ -21,14 +22,18 @@ export async function authGuard(to: RouteLocationNormalized) {
   const auth = useAuthStore();
 
   // Load user (+ units + configured years) if needed, in a single bootstrap call.
-  if (!auth.hasChecked && !auth.loading) {
+  // bootstrap() shares one request, so a second navigation waits for it.
+  if (!auth.hasChecked) {
     // The session is not known yet, so this is the first navigation.
     if (to.name === LOGIN_ROUTE_NAME) loginPage.preload();
     try {
       await auth.bootstrap();
-    } catch (e) {
+    } catch (e: unknown) {
+      // No answer is not "logged out" (#3218): the URL stays, and the
+      // outage layer reloads the page once the backend answers.
       console.error('Failed to load user:', e);
-      // No need to do anything else: the guard logic below will redirect if needed
+      openOutage(UNKNOWN_OUTAGE_NOTICE, 'reload');
+      return false;
     }
   }
   if (auth.isAuthenticated) {

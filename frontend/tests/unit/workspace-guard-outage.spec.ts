@@ -31,6 +31,12 @@ async function yearsAnswer(page: Page, ok: boolean, rows = OPEN_YEARS) {
   );
 }
 
+// A mid-session 503 sends one /session probe (outage.ts): it answers, so
+// these tests see the toast and no outage layer.
+test.beforeEach(async ({ page }) => {
+  await page.route(`${API}/session`, (route) => route.fulfill({ json: {} }));
+});
+
 function stayed(params = '1-unit-a') {
   return { outcome: false, years: 1, units: 2, params, unit: 1 };
 }
@@ -138,4 +144,35 @@ test('workspace switch: a refused workspace still goes to the landing page', asy
   const state = JSON.parse((await component.textContent()) ?? '');
   expect(state.outcome).toMatchObject({ name: 'home-landing' });
   expect(state.params).toBeNull();
+});
+
+test('first navigation: a failed load opens the outage layer', async ({
+  page,
+  mount,
+}) => {
+  await yearsAnswer(page, false);
+  const component = await mount(WorkspaceGuardOutageHarness, {
+    props: { guard: 'workspace', firstNavigation: true },
+  });
+  await expect(component).not.toHaveText('pending');
+  // Nothing is drawn behind it, so recovery reloads the page.
+  expect(JSON.parse((await component.textContent()) ?? '')).toEqual({
+    ...stayed(),
+    outage: 'down:reload',
+  });
+});
+
+test('first navigation: a failed landing opens the outage layer', async ({
+  page,
+  mount,
+}) => {
+  await yearsAnswer(page, false);
+  const component = await mount(WorkspaceGuardOutageHarness, {
+    props: { guard: 'landing', firstNavigation: true },
+  });
+  await expect(component).not.toHaveText('pending');
+  expect(JSON.parse((await component.textContent()) ?? '')).toEqual({
+    ...stayed(),
+    outage: 'down:reload',
+  });
 });
