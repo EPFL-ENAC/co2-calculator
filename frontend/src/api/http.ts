@@ -21,8 +21,11 @@ export const API_ME_URL = 'session';
 export const API_LOGOUT_URL = 'session';
 export const loginPageName = '/en/login';
 
-// The backend's 503 detail when it cannot reach the database (#3218).
-const DB_UNAVAILABLE_DETAIL = 'database_unavailable';
+// Each 503 `detail` the backend sends for an outage, and the notice that
+// names the service that is down (#3218). A new service adds one entry.
+const OUTAGE_NOTICES = new Map<unknown, string>([
+  ['database_unavailable', 'database_unavailable_notice'],
+]);
 
 /** The JSON `detail` of an error response, or undefined for a non-JSON body. */
 async function readDetail(res: Response): Promise<unknown> {
@@ -82,6 +85,11 @@ export const api = ky.create({
     ],
     afterResponse: [
       async (req, options, res) => {
+        // An unknown 503 detail stays a 5xx below: red toast and GlitchTip.
+        const outageNotice =
+          res.status === 503
+            ? OUTAGE_NOTICES.get(await readDetail(res))
+            : undefined;
         if (res.status === 401) {
           // The bootstrap GET answers 200 when anonymous; its 401 means the
           // cookie the browser holds is expired or refused. bootstrap()
@@ -207,16 +215,13 @@ export const api = ky.create({
             ? `/unauthorized?${queryString}`
             : '/unauthorized';
           location.replace(redirectUrl);
-        } else if (
-          res.status === 503 &&
-          (await readDetail(res)) === DB_UNAVAILABLE_DETAIL
-        ) {
-          // A database outage, not a bug (#3218): the DbServerUnreachable
-          // alert covers it, so no GlitchTip event. The caller still gets
-          // the HTTPError: nothing here resets the form that sent it.
+        } else if (outageNotice) {
+          // An outage, not a bug (#3218): its alert covers it, so no
+          // GlitchTip event. The caller still gets the HTTPError: nothing
+          // here resets the form that sent it.
           Notify.create({
             color: 'warning',
-            message: i18n.global.t('database_unavailable_notice'),
+            message: i18n.global.t(outageNotice),
             position: 'top',
             timeout: 10000,
             actions: [{ icon: matClose, color: 'white' }],

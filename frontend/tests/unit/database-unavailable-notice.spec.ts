@@ -3,8 +3,9 @@
  *
  * Before the fix the client showed the raw backend code as a red toast
  * (and reported it to GlitchTip like any 5xx). It must show the translated
- * "service unavailable, not saved, try again" notice instead, and still
- * reject, so the calling form keeps the user's input.
+ * notice that names the database ("the database is unavailable, not
+ * saved, try again") instead, and still reject, so the calling form keeps
+ * the user's input.
  */
 
 import { test, expect } from '@playwright/experimental-ct-vue';
@@ -32,7 +33,9 @@ test('a database outage shows the unavailable notice, not the raw code', async (
   await expect(component.getByTestId('outcome')).toHaveText('aborted');
   await expect(component.getByTestId('error-name')).toHaveText('HTTPError');
   await expect(
-    page.getByText(/temporarily unavailable|momentanément indisponible/),
+    page.getByText(
+      /database is temporarily unavailable|base de données est momentanément indisponible/,
+    ),
   ).toBeVisible();
   await expect(
     page.getByText('database_unavailable', { exact: true }),

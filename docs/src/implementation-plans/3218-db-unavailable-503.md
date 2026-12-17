@@ -32,8 +32,9 @@ pytest the app is not instrumented, so the handlers worked there.
   invalidated connection, `explain_db_wait`); statement timeouts and other
   errors stay 500.
 - `frontend/src/api/http.ts`: a 503 with `database_unavailable` shows the
-  translated "service unavailable, not saved, try again" notice and sends
-  no GlitchTip event. The caller still gets the `HTTPError`.
+  translated notice that names the service ("the database is unavailable,
+  not saved, try again") and sends no GlitchTip event. The caller still
+  gets the `HTTPError`. A 503 with another detail stays a plain 5xx.
 
 ## Tests
 
