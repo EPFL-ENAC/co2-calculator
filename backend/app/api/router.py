@@ -1,8 +1,7 @@
 """API router configuration."""
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 
-from app.api.deps import tool_enabled
 from app.api.v1 import (
     audit,
     auth,
@@ -26,7 +25,6 @@ from app.api.v1 import (
     workspace_home,
     year_configuration,
 )
-from app.core.tools import Tool
 
 api_router = APIRouter()
 
@@ -34,14 +32,7 @@ api_router = APIRouter()
 api_router.include_router(auth.oauth_router, prefix="/auth", tags=["auth"])
 api_router.include_router(auth.session_router, prefix="/session", tags=["session"])
 api_router.include_router(users.router, prefix="/users", tags=["users"])
-# A router that serves one tool only is refused whole when the tool is off
-# (#3429). Report-addressed routes are gated in app.core.policy instead.
-api_router.include_router(
-    unit_results.router,
-    prefix="/unit",
-    tags=["unit-results"],
-    dependencies=[Depends(tool_enabled(Tool.CALCULATOR))],
-)
+api_router.include_router(unit_results.router, prefix="/unit", tags=["unit-results"])
 api_router.include_router(backoffice.router, prefix="/backoffice", tags=["backoffice"])
 api_router.include_router(
     backoffice_reporting.router,
@@ -69,10 +60,7 @@ api_router.include_router(
     carbon_report.router, prefix="/carbon-reports", tags=["carbon-reports"]
 )
 api_router.include_router(
-    simulator_plan.router,
-    prefix="/project-plans",
-    tags=["project-plans"],
-    dependencies=[Depends(tool_enabled(Tool.PLANNER))],
+    simulator_plan.router, prefix="/project-plans", tags=["project-plans"]
 )
 api_router.include_router(locations.router, prefix="/locations", tags=["locations"])
 api_router.include_router(files.router, prefix="/files", tags=["files"])

@@ -2268,16 +2268,10 @@ onMounted(async () => {
   // (carbonReportId set) read the reference year's Calculator roster instead —
   // copied reference rows carry real institutional ids (#2018). Units without a
   // Calculator report for that year fail the lookup and keep the fallback labels.
-  // So does a deployment with the Calculator off: the backend refuses that
-  // lookup, and the table does not ask (#3429).
-  const rosterIsReachable =
-    props.carbonReportId == null ||
-    workspaceStore.isToolEnabled(CARBON_PROJECT.calculator);
   if (
     props.moduleType === MODULES.ProfessionalTravel &&
     props.unitId &&
-    props.year &&
-    rosterIsReachable
+    props.year
   ) {
     try {
       const rosterReportId =

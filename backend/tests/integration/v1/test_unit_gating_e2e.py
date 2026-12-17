@@ -128,7 +128,6 @@ def _mock_carbon_report_with_unit(monkeypatch, unit_id: int = 1) -> None:
     report = MagicMock()
     report.unit_id = unit_id
     report.id = 1
-    report.carbon_project_id = None
     svc = MagicMock()
     svc.get = AsyncMock(return_value=report)
     svc.recompute_report_stats = AsyncMock()

@@ -5,7 +5,6 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from fastapi import HTTPException
 
-from app.core.config import get_settings
 from app.core.plan_policy import PlanPolicy
 from app.core.policy import (
     _get_module_permission_path,
@@ -944,74 +943,3 @@ class TestRequireExploreOwnership:
             require_explore_ownership(MagicMock(id=2), project)
         assert exc.value.status_code == 404
         assert exc.value.detail == "Carbon report not found"
-
-
-class TestReportOfAToolThatIsOff:
-    """Both report gates refuse a report whose tool is off (#3429)."""
-
-    CASES = [
-        (CarbonReportType.CALCULATOR, "TOOL_CALCULATOR_ENABLED"),
-        (CarbonReportType.SIMULATOR_EXPLORE, "TOOL_EXPLORER_ENABLED"),
-        (CarbonReportType.SIMULATOR_PLAN, "TOOL_PLANNER_ENABLED"),
-    ]
-
-    @staticmethod
-    def _report():
-        report = MagicMock()
-        report.carbon_project_id = 5
-        report.unit_id = 1
-        return report
-
-    @staticmethod
-    def _db(project_type):
-        project = MagicMock()
-        project.carbon_report_type = project_type
-        project.created_by = 2
-        project.is_viewable_by_unit_members = True
-
-        async def _get(model, key):
-            return project if model is CarbonProject else _plan_unit()
-
-        db = MagicMock()
-        db.get = AsyncMock(side_effect=_get)
-        return db
-
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize(("project_type", "setting"), CASES)
-    async def test_plan_scope_gate_answers_404(
-        self, monkeypatch, project_type, setting
-    ):
-        monkeypatch.setattr(get_settings(), setting, False)
-
-        with pytest.raises(HTTPException) as exc:
-            await require_plan_scope_for_report(
-                self._db(project_type), _plan_user(2, None), self._report(), "view"
-            )
-        assert exc.value.status_code == 404
-
-    @pytest.mark.asyncio
-    @pytest.mark.parametrize(("project_type", "setting"), CASES)
-    async def test_module_gate_answers_404(self, monkeypatch, project_type, setting):
-        monkeypatch.setattr(get_settings(), setting, False)
-
-        with pytest.raises(HTTPException) as exc:
-            await check_module_permission_for_report(
-                current_user=_plan_user(2, None),
-                module_id="headcount",
-                action="view",
-                db=self._db(project_type),
-                report=self._report(),
-            )
-        assert exc.value.status_code == 404
-
-    @pytest.mark.asyncio
-    async def test_report_without_project_follows_the_calculator(self, monkeypatch):
-        monkeypatch.setattr(get_settings(), "TOOL_CALCULATOR_ENABLED", False)
-        report = self._report()
-        report.carbon_project_id = None
-
-        with pytest.raises(HTTPException) as exc:
-            await require_plan_scope_for_report(
-                MagicMock(), _plan_user(2, None), report, "view"
-            )
-        assert exc.value.status_code == 404

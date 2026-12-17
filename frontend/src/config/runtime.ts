@@ -40,6 +40,10 @@ const hasViteEnv = typeof import.meta.env !== 'undefined';
 // An unset pod variable and an empty one mean the same thing: no value.
 const read = (key: string): string => injected[key] ?? '';
 
+// A tool is on unless its value is "false": a deployment that sets nothing
+// keeps the three tools. docker/entrypoint.sh stops on any other word.
+export const isToolOn = (raw: string): boolean => raw !== 'false';
+
 export const runtimeConfig = {
   // Sentry/GlitchTip DSN. Empty disables Sentry (src/boot/sentry.ts).
   sentryDsn: read('APP_SENTRY_DSN') || undefined,
@@ -95,6 +99,13 @@ export const runtimeConfig = {
   // an empty or invalid one.
   plannerMinYear: Number(read('APP_PLANNER_MIN_YEAR')),
   plannerMaxYear: Number(read('APP_PLANNER_MAX_YEAR')),
+  // Tools of the home page (#3429). A tool that is off is only hidden: the
+  // backend still answers a user who has the rights.
+  tools: {
+    calculator: isToolOn(read('APP_TOOL_CALCULATOR_ENABLED')),
+    explorer: isToolOn(read('APP_TOOL_EXPLORER_ENABLED')),
+    planner: isToolOn(read('APP_TOOL_PLANNER_ENABLED')),
+  },
   // Demo instance: APP_DEMO_MODE=true makes App.vue render only a notice
   // that links to APP_PRODUCTION_URL, so the demo is not used by mistake.
   demoMode: isDemoMode(read('APP_DEMO_MODE')),

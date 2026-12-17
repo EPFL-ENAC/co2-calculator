@@ -31,9 +31,6 @@ consume — nothing more:
   Plans are per-unit and year-independent, so this block ignores ``year``; the
   table refetches ``GET /project-plans/unit/{unit_id}/`` (same shape) after
   create/duplicate/delete.
-- ``enabled_tools`` — the tools this deployment serves (#3429). The frontend
-  hides the others. ``stats`` and ``module_states`` are empty when the
-  Calculator is off, and ``project_plans`` when the Planner is off.
 
 It is deliberately *not* per-module permission-gated (only unit access is
 enforced, like ``results-summary``) so limited users can load their home page
@@ -53,12 +50,10 @@ from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.core.plan_policy import PlanPolicy
 from app.core.policy import require_unit_access
-from app.core.tools import Tool, enabled_tools, is_tool_enabled
 from app.models.carbon_report import CarbonReportModule
 from app.models.unit import Unit
 from app.models.user import User
 from app.models.year_configuration import YearConfiguration
-from app.schemas.carbon_report import CarbonReportRead
 from app.schemas.simulator_plan import SimulatorPlanRead
 from app.services.carbon_report_service import CarbonReportService
 from app.services.simulator_plan_service import SimulatorPlanService
@@ -129,33 +124,6 @@ class WorkspaceHomeResponse(BaseModel):
     # permissions at login, so an ACCRED role change would otherwise leave it
     # gating affordances on a stale payload until a hard reload (#2607).
     permissions: dict = {}
-    # No default: a payload without the list must fail, not hide every tool.
-    enabled_tools: list[Tool]
-
-
-async def _calculator_stats(db: AsyncSession, report: CarbonReportRead) -> dict:
-    """Persisted report stats with the validated-only headline merged in."""
-    stats = dict(report.stats or {})
-    # The headline needs the validated-only total with headcount-FTE and
-    # simulator treat-all-validated semantics; reuse the shared helper.
-    validated = await build_validated_totals(db, report.id)
-    stats["total_tonnes_validated_co2eq"] = validated["total_tonnes_co2eq"]
-    return stats
-
-
-async def _calculator_module_states(db: AsyncSession, report_id: int) -> list[dict]:
-    rows = (
-        await db.execute(
-            select(
-                col(CarbonReportModule.module_type_id),
-                col(CarbonReportModule.status),
-            ).where(col(CarbonReportModule.carbon_report_id) == report_id)
-        )
-    ).all()
-    return [
-        {"module_type_id": module_type_id, "status": module_status}
-        for module_type_id, module_status in rows
-    ]
 
 
 @router.get("/{unit_id}/{year}/home", response_model=WorkspaceHomeResponse)
@@ -183,19 +151,28 @@ async def get_workspace_home(
 
     year_config = await build_home_year_configuration(db, year, current_user.provider)
 
-    # The report stays the anchor of the workspace when the Calculator is
-    # off, but its figures are Calculator results and are not sent (#3429).
-    stats: dict = {}
-    module_states: list[dict] = []
-    if is_tool_enabled(Tool.CALCULATOR):
-        stats = await _calculator_stats(db, report)
-        module_states = await _calculator_module_states(db, report.id)
+    stats = dict(report.stats or {})
+    # The headline needs the validated-only total with headcount-FTE and
+    # simulator treat-all-validated semantics; reuse the shared helper.
+    validated = await build_validated_totals(db, report.id)
+    stats["total_tonnes_validated_co2eq"] = validated["total_tonnes_co2eq"]
 
+    module_state_rows = (
+        await db.execute(
+            select(
+                col(CarbonReportModule.module_type_id),
+                col(CarbonReportModule.status),
+            ).where(col(CarbonReportModule.carbon_report_id) == report.id)
+        )
+    ).all()
+    module_states = [
+        {"module_type_id": module_type_id, "status": module_status}
+        for module_type_id, module_status in module_state_rows
+    ]
+
+    plans = await SimulatorPlanService(db).list_plans(unit_id)
     policy = PlanPolicy.from_unit(current_user, unit)
-    visible_plans: list = []
-    if is_tool_enabled(Tool.PLANNER):
-        plans = await SimulatorPlanService(db).list_plans(unit_id)
-        visible_plans = policy.visible(plans)
+    visible_plans = policy.visible(plans)
 
     return WorkspaceHomeResponse(
         carbon_report_id=report.id,
@@ -205,5 +182,4 @@ async def get_workspace_home(
         project_plans=visible_plans,
         # The policy already computed them for this request.
         permissions=policy.permissions,
-        enabled_tools=enabled_tools(),
     )

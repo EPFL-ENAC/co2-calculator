@@ -19,14 +19,9 @@ import { resolveLanguage } from '@/utils/language';
 import { resolveWorkspaceUnit } from '@/utils/resolveWorkspaceUnit';
 import {
   CARBON_PROJECT,
-  isRouteToolEnabled,
   resolveCarbonProject,
 } from '@/constant/carbon-project';
-import {
-  DEFAULT_ROUTE_NAME,
-  HOME_ROUTE_NAME,
-  WORKSPACE_ROUTE_NAME,
-} from '@/router/routeNames';
+import { DEFAULT_ROUTE_NAME, WORKSPACE_ROUTE_NAME } from '@/router/routeNames';
 import { resolveNoWorkspaceRoute } from '@/utils/unauthorized';
 import { pickDefaultYear } from './redirectToDefaultRoute';
 
@@ -88,11 +83,7 @@ async function validateUnit() {
  */
 export async function loadWorkspaceFromRoute(to: RouteLocationNormalized) {
   // Lighthouse CI bypass: skip unit validation so workspace pages render without a backend.
-  if (window.__LIGHTHOUSE_BYPASS__) {
-    // No backend gives the list of tools there, so the pages show them all.
-    useWorkspaceStore().setEnabledTools(Object.values(CARBON_PROJECT));
-    return true;
-  }
+  if (window.__LIGHTHOUSE_BYPASS__) return true;
 
   // redirectToWorkspaceIfNotSelectedGuard
   useWorkspaceStore().setSelectedParams({
@@ -186,17 +177,6 @@ export async function loadWorkspaceFromRoute(to: RouteLocationNormalized) {
 }
 
 /**
- * Send a page of a tool that is off to the home page (#3429). The backend
- * refuses the calls of that tool as well: this only avoids a broken page.
- */
-function redirectIfToolIsOff(to: RouteLocationNormalized) {
-  if (isRouteToolEnabled(to.meta, useWorkspaceStore().enabledTools)) {
-    return true;
-  }
-  return { name: HOME_ROUTE_NAME, params: to.params };
-}
-
-/**
  * Global guard that keeps the selected workspace in sync with the route.
  *
  * Registered as a `beforeEach` (not a per-route `beforeEnter`) so it also fires
@@ -227,9 +207,7 @@ export default async function workspaceGuard(
     to.params.year === from.params.year &&
     !returningToCalculator
   ) {
-    return redirectIfToolIsOff(to);
+    return true;
   }
-  const loaded = await loadWorkspaceFromRoute(to);
-  if (loaded !== true) return loaded;
-  return redirectIfToolIsOff(to);
+  return loadWorkspaceFromRoute(to);
 }

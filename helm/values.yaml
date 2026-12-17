@@ -55,11 +55,6 @@ backend:
     FRONTEND_URL: ""
     CSRF_ADDITIONAL_ORIGINS: "" # Extra origins for cookie-auth writes (#89); FRONTEND_URL is already allowed
     ACCRED_AUTHORIZATION_HEALTHCHECK_URL: "https://url-you-want-to-check"
-    # Tools of this deployment (#3429). "false" turns a tool off: the backend
-    # answers 404 on its routes and the frontend hides its pages.
-    TOOL_CALCULATOR_ENABLED: "true"
-    TOOL_EXPLORER_ENABLED: "true"
-    TOOL_PLANNER_ENABLED: "true"
     MIN_CONFIGURABLE_YEAR: "2025" # Earliest year an admin can create a YearConfiguration for
     APP_MIN_REDUCTION_YEAR: "1990" # Earliest reference year for reduction objective goals
     APP_MAX_REDUCTION_YEAR: "2050" # Latest reference year for reduction objective goals
@@ -405,6 +400,11 @@ frontend:
     # Required, usually in values.env of the institution folder.
     APP_PLANNER_MIN_YEAR: ""
     APP_PLANNER_MAX_YEAR: ""
+    # Tools of the home page (#3429). "false" hides the section of a tool,
+    # and an empty value leaves it on. The backend does not change.
+    APP_TOOL_CALCULATOR_ENABLED: ""
+    APP_TOOL_EXPLORER_ENABLED: ""
+    APP_TOOL_PLANNER_ENABLED: ""
     # Demo instance: "true" replaces the whole app with a notice linking to
     # APP_PRODUCTION_URL, which is then required. Enabled per-cluster in the
     # ops repo only for the demo.

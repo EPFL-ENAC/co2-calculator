@@ -202,6 +202,10 @@ for (const [env, message] of [
   [{ APP_ROLES_DOC_URL: '/roles/' }, 'APP_ROLES_DOC_URL must start with http'],
   [{ APP_PLANNER_MAX_YEAR: '' }, 'APP_PLANNER_MAX_YEAR is required and empty'],
   [{ APP_PLANNER_MIN_YEAR: '20x6' }, 'APP_PLANNER_MIN_YEAR must be a year'],
+  [
+    { APP_TOOL_PLANNER_ENABLED: 'flase' },
+    'APP_TOOL_PLANNER_ENABLED must be true or false',
+  ],
   [{ APP_PLANNER_MIN_YEAR: '2051' }, 'must not be after APP_PLANNER_MAX_YEAR'],
 ] as const) {
   test(`${Object.keys(env)[0]} stops the startup: ${message}`, () => {

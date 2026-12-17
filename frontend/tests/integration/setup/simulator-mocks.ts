@@ -1018,7 +1018,6 @@ export async function mockExplorerBackend(
   await context.route(/.*\/api\/v1\/workspace\/10\/2024\/home$/, (route) =>
     json(route, {
       carbon_report_id: MOCK_CARBON_REPORT.id,
-      enabled_tools: ['calculator', 'explorer', 'planner'],
       module_states: [],
       year_config: YEAR_CONFIG,
       stats: REPORT_STATS,

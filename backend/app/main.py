@@ -35,7 +35,6 @@ from app.core.exceptions import (
 from app.core.logging import get_logger, setup_logging
 from app.core.request_origin import RequestOriginMiddleware
 from app.core.session_renewal import SessionRenewalMiddleware
-from app.core.tools import assert_tool_settings, enabled_tools
 from app.db import engine
 from app.tasks._background import cancel_background_tasks
 from app.tasks._db_health import (
@@ -247,7 +246,6 @@ async def lifespan(app: FastAPI):
     assert_accred_settings(settings)
     assert_poller_isolation(settings)
     assert_trace_sampler()
-    assert_tool_settings()
 
     logger.info(
         "Starting application",
@@ -259,7 +257,6 @@ async def lifespan(app: FastAPI):
             "api_docs_prefix": settings.API_DOCS_PREFIX,
             "test_login_route_enabled": settings.TEST_LOGIN_ROUTE_ENABLED,
             "debug_stack_trace_enabled": settings.DEBUG_STACK_TRACE_ENABLED,
-            "enabled_tools": [tool.value for tool in enabled_tools()],
         },
     )
     if settings.LOKI_ENABLED:

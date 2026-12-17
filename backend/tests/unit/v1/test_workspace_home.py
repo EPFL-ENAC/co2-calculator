@@ -12,9 +12,6 @@ import pytest
 from fastapi import HTTPException
 
 import app.api.v1.workspace_home as wh_module
-from app.core.config import get_settings
-from app.core.tools import Tool
-from app.models.user import OwnScope, Role, RoleName, User
 
 
 def _db(module_state_rows=None):
@@ -154,50 +151,3 @@ async def test_payload_carries_freshly_computed_permissions(monkeypatch):
 
     assert response.permissions == user.calculate_permissions()
     assert response.permissions["planner.plans/0184/own"] == ["view", "edit", "delete"]
-
-
-def _home_call(monkeypatch):
-    """A unit member's home load with no plan; returns (db, plan service, user)."""
-    _patch_common(monkeypatch, existing_report=_report())
-    plan_service = MagicMock()
-    plan_service.list_plans = AsyncMock(return_value=[])
-    monkeypatch.setattr(wh_module, "SimulatorPlanService", lambda _db: plan_service)
-    db = _db()
-    db.get = AsyncMock(return_value=MagicMock(institutional_id="0184"))
-    user = User(id=2, institutional_id="2", email="2@x")
-    user.roles = [
-        Role(role=RoleName.CO2_USER_STD, on=OwnScope(institutional_id="0184"))
-    ]
-    return db, plan_service, user
-
-
-@pytest.mark.asyncio
-async def test_payload_lists_the_enabled_tools(monkeypatch):
-    db, plan_service, user = _home_call(monkeypatch)
-    monkeypatch.setattr(get_settings(), "TOOL_PLANNER_ENABLED", False)
-
-    response = await wh_module.get_workspace_home(
-        unit_id=1, year=2025, db=db, current_user=user
-    )
-
-    assert response.enabled_tools == [Tool.CALCULATOR, Tool.EXPLORER]
-    # The plans of a Planner that is off are not read and not sent (#3429).
-    assert response.project_plans == []
-    plan_service.list_plans.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-async def test_calculator_off_sends_no_calculator_figures(monkeypatch):
-    # The report stays the anchor of the workspace, without its results.
-    db, _plan_service, user = _home_call(monkeypatch)
-    monkeypatch.setattr(get_settings(), "TOOL_CALCULATOR_ENABLED", False)
-
-    response = await wh_module.get_workspace_home(
-        unit_id=1, year=2025, db=db, current_user=user
-    )
-
-    assert response.carbon_report_id == 42
-    assert response.stats == {}
-    assert response.module_states == []
-    assert Tool.CALCULATOR not in response.enabled_tools
-    db.execute.assert_not_awaited()

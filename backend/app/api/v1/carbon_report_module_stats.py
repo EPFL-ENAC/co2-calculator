@@ -11,14 +11,13 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlmodel import col, select
 from sqlmodel.ext.asyncio.session import AsyncSession
 
-from app.api.deps import get_current_user, get_db, tool_enabled
+from app.api.deps import get_current_user, get_db
 from app.core.config import get_settings
 from app.core.constants import ModuleStatus
 from app.core.logging import _sanitize_for_log as sanitize
 from app.core.logging import get_logger
 from app.core.policy import check_module_permission as _check_module_permission
 from app.core.policy import require_report_access
-from app.core.tools import Tool
 from app.models.carbon_project import CarbonProject
 from app.models.carbon_report import CarbonReport, CarbonReportModule, CarbonReportType
 from app.models.module_type import ModuleTypeEnum
@@ -98,9 +97,7 @@ async def build_validated_totals(db: AsyncSession, carbon_report_id: int) -> dic
 
 
 @router.get(
-    "/{unit_id}/{year}/{module_id}/stats",
-    response_model=dict[str, float | None],
-    dependencies=[Depends(tool_enabled(Tool.CALCULATOR))],
+    "/{unit_id}/{year}/{module_id}/stats", response_model=dict[str, float | None]
 )
 async def get_module_stats(
     unit_id: int,
@@ -209,11 +206,7 @@ async def _authorize_and_resolve_reports(
     return await CarbonReportRepository(db).list_by_units(authorized_unit_ids, year)
 
 
-@router.get(
-    "/merged/multi-year-report-stats",
-    response_model=dict,
-    dependencies=[Depends(tool_enabled(Tool.CALCULATOR))],
-)
+@router.get("/merged/multi-year-report-stats", response_model=dict)
 async def get_merged_multi_year_breakdown(
     unit_ids: list[int] = Query(default_factory=list),
     db: AsyncSession = Depends(get_db),
@@ -231,11 +224,7 @@ async def get_merged_multi_year_breakdown(
     return {"years": await CarbonReportService(db).compare_years(authorized_unit_ids)}
 
 
-@router.get(
-    "/merged/report-stats",
-    response_model=dict,
-    dependencies=[Depends(tool_enabled(Tool.CALCULATOR))],
-)
+@router.get("/merged/report-stats", response_model=dict)
 async def get_merged_report_stats(
     unit_ids: list[int] = Query(default_factory=list),
     year: int = Query(...),
@@ -272,11 +261,7 @@ async def get_merged_report_stats(
     return merged
 
 
-@router.get(
-    "/merged/results-summary",
-    response_model=dict,
-    dependencies=[Depends(tool_enabled(Tool.CALCULATOR))],
-)
+@router.get("/merged/results-summary", response_model=dict)
 async def get_merged_results_summary(
     unit_ids: list[int] = Query(default_factory=list),
     year: int = Query(...),

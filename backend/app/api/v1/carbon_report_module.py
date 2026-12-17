@@ -28,7 +28,6 @@ from app.core.policy import (
     has_global_or_principal_access_for_unit,
     require_plan_scope_for_report,
 )
-from app.core.tools import Tool, require_tool
 from app.models.carbon_project import CarbonProject
 from app.models.carbon_report import CarbonReportType
 from app.models.data_entry import DataEntryTypeEnum
@@ -546,8 +545,6 @@ async def get_top_class_breakdown(
         if combine_unit_id == report.unit_id:
             continue
         try:
-            # A combined unit adds its Calculator report (#3429).
-            require_tool(Tool.CALCULATOR)
             await check_module_permission_for_unit(
                 current_user=current_user,
                 module_id=module_id,

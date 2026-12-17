@@ -4473,7 +4473,7 @@
           "carbon-reports"
         ],
         "summary": "Update Carbon Report Module Active",
-        "description": "Toggle a module's Active flag (Simulator Plan checkbox).\n\nInactive modules are excluded from the report's sums, stats and\ncompletion progress; the report stats are recomputed immediately.\n409 on a Calculator report: Active applies to Simulator plans only.",
+        "description": "Toggle a module's Active flag (Simulator Plan checkbox).\n\nInactive modules are excluded from the report's sums, stats and\ncompletion progress; the report stats are recomputed immediately.",
         "operationId": "update_carbon_report_module_active_v1_carbon_reports__carbon_report_id__modules__module_type_id__active_patch",
         "parameters": [
           {
@@ -9442,7 +9442,6 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
             "contentMediaType": "application/octet-stream",
             "title": "File",
             "description": "File to upload"
@@ -9470,7 +9469,6 @@
           "files": {
             "items": {
               "type": "string",
-              "format": "binary",
               "contentMediaType": "application/octet-stream"
             },
             "type": "array",
@@ -13225,15 +13223,6 @@
         ],
         "title": "TaxonomyNode"
       },
-      "Tool": {
-        "type": "string",
-        "enum": [
-          "calculator",
-          "explorer",
-          "planner"
-        ],
-        "title": "Tool"
-      },
       "TransportModeEnum": {
         "type": "string",
         "enum": [
@@ -13957,21 +13946,13 @@
             "type": "object",
             "title": "Permissions",
             "default": {}
-          },
-          "enabled_tools": {
-            "items": {
-              "$ref": "#/components/schemas/Tool"
-            },
-            "type": "array",
-            "title": "Enabled Tools"
           }
         },
         "type": "object",
         "required": [
           "carbon_report_id",
           "stats",
-          "module_states",
-          "enabled_tools"
+          "module_states"
         ],
         "title": "WorkspaceHomeResponse",
         "description": "Minimal aggregate payload the frontend fans out across its stores."

@@ -246,7 +246,6 @@ export async function mockResearchFacilitiesBackend(
     route.fulfill(
       json({
         carbon_report_id: CARBON_REPORT_ID,
-        enabled_tools: ['calculator', 'explorer', 'planner'],
         year_config: yearConfig({ inputsDeactivated }),
         stats: {
           buckets: {},

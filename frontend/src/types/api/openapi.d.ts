@@ -1196,7 +1196,6 @@ export interface paths {
          *
          *     Inactive modules are excluded from the report's sums, stats and
          *     completion progress; the report stats are recomputed immediately.
-         *     409 on a Calculator report: Active applies to Simulator plans only.
          */
         patch: operations["update_carbon_report_module_active_v1_carbon_reports__carbon_report_id__modules__module_type_id__active_patch"];
         trace?: never;
@@ -2944,7 +2943,6 @@ export interface components {
         Body_upload_reduction_objective_file_v1_year_configuration__year__upload_post: {
             /**
              * File
-             * Format: binary
              * @description File to upload
              */
             file: string;
@@ -4487,11 +4485,6 @@ export interface components {
             children?: components["schemas"]["TaxonomyNode"][] | null;
         };
         /**
-         * Tool
-         * @enum {string}
-         */
-        Tool: "calculator" | "explorer" | "planner";
-        /**
          * TransportModeEnum
          * @description Location classification for transport networks.
          *     Used to distinguish airport locations from train station locations.
@@ -4849,8 +4842,6 @@ export interface components {
             permissions: {
                 [key: string]: unknown;
             };
-            /** Enabled Tools */
-            enabled_tools: components["schemas"]["Tool"][];
         };
         /**
          * YearConfigurationCreate

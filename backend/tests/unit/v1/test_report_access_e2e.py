@@ -8,11 +8,9 @@ unit access, Explore ownership and Plan scope.
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 import app.api.deps as deps_module
-from app.core.config import get_settings
 from app.main import app
 from app.models.carbon_project import CarbonProject
 from app.models.carbon_report import CarbonReport, CarbonReportType
@@ -220,125 +218,3 @@ def test_report_of_missing_unit_is_404(client, url):
     _wire(_user(USER_IID, [_superadmin()]))
     _ROWS[Unit] = None
     assert client.get(url).status_code == 404
-
-
-# ── A tool that is off for the deployment is not found (#3429) ──────────────
-
-TOOL_OFF_DETAIL = "is not available on this deployment"
-
-
-@pytest.mark.parametrize(
-    ("project_type", "setting"),
-    [
-        (None, "TOOL_CALCULATOR_ENABLED"),
-        (CarbonReportType.CALCULATOR, "TOOL_CALCULATOR_ENABLED"),
-        (CarbonReportType.SIMULATOR_EXPLORE, "TOOL_EXPLORER_ENABLED"),
-        (CarbonReportType.SIMULATOR_PLAN, "TOOL_PLANNER_ENABLED"),
-    ],
-)
-@pytest.mark.parametrize("url", READ_URLS)
-def test_report_of_a_tool_that_is_off_is_not_found(
-    client, monkeypatch, url, project_type, setting
-):
-    monkeypatch.setattr(get_settings(), setting, False)
-    _wire(_member(OWNER_ID), project_type, shared=True)
-
-    response = client.get(url)
-
-    assert response.status_code == 404
-    assert TOOL_OFF_DETAIL in response.text
-
-
-@pytest.mark.parametrize("url", READ_URLS)
-def test_explore_report_stays_readable_with_the_other_tools_off(
-    client, monkeypatch, url
-):
-    monkeypatch.setattr(get_settings(), "TOOL_CALCULATOR_ENABLED", False)
-    monkeypatch.setattr(get_settings(), "TOOL_PLANNER_ENABLED", False)
-    _wire(_member(OWNER_ID), CarbonReportType.SIMULATOR_EXPLORE)
-
-    assert client.get(url).status_code == 200
-
-
-def test_status_patch_on_a_tool_that_is_off_is_not_found(client, monkeypatch):
-    monkeypatch.setattr(get_settings(), "TOOL_PLANNER_ENABLED", False)
-    _wire(_member(OWNER_ID), CarbonReportType.SIMULATOR_PLAN, shared=True)
-
-    response = client.patch(STATUS_URL, json={"status": 2})
-
-    assert response.status_code == 404
-    assert TOOL_OFF_DETAIL in response.text
-
-
-@pytest.mark.parametrize(
-    ("method", "url", "setting"),
-    [
-        ("get", "/api/v1/project-plans/unit/1/", "TOOL_PLANNER_ENABLED"),
-        ("get", "/api/v1/project-plans/1", "TOOL_PLANNER_ENABLED"),
-        (
-            "get",
-            "/api/v1/carbon-reports/simulator/explore/unit/1/",
-            "TOOL_EXPLORER_ENABLED",
-        ),
-        (
-            "post",
-            "/api/v1/carbon-reports/simulator/explore/unit/1/",
-            "TOOL_EXPLORER_ENABLED",
-        ),
-        ("get", "/api/v1/carbon-reports/unit/1/", "TOOL_CALCULATOR_ENABLED"),
-        (
-            "get",
-            "/api/v1/carbon-reports/unit/1/year/2024/",
-            "TOOL_CALCULATOR_ENABLED",
-        ),
-        ("get", "/api/v1/unit/1/2024/totals", "TOOL_CALCULATOR_ENABLED"),
-        (
-            "get",
-            "/api/v1/unit/1/yearly-validated-emissions",
-            "TOOL_CALCULATOR_ENABLED",
-        ),
-        (
-            "get",
-            "/api/v1/modules-stats/1/2024/equipment/stats",
-            "TOOL_CALCULATOR_ENABLED",
-        ),
-        (
-            "get",
-            "/api/v1/modules-stats/merged/report-stats?unit_ids=1&year=2024",
-            "TOOL_CALCULATOR_ENABLED",
-        ),
-        (
-            "get",
-            "/api/v1/modules-stats/merged/results-summary?unit_ids=1&year=2024",
-            "TOOL_CALCULATOR_ENABLED",
-        ),
-        (
-            "get",
-            "/api/v1/modules-stats/merged/multi-year-report-stats?unit_ids=1",
-            "TOOL_CALCULATOR_ENABLED",
-        ),
-    ],
-)
-def test_unit_addressed_route_of_a_tool_that_is_off_is_not_found(
-    client, monkeypatch, method, url, setting
-):
-    monkeypatch.setattr(get_settings(), setting, False)
-    _wire(_member(OWNER_ID))
-
-    response = client.request(method, url)
-
-    assert response.status_code == 404
-    assert TOOL_OFF_DETAIL in response.text
-
-
-def test_anonymous_caller_gets_401_before_the_tool_gate(client, monkeypatch):
-    # The gate runs after the session check: a caller with no session does
-    # not learn which tools the deployment serves.
-    monkeypatch.setattr(get_settings(), "TOOL_PLANNER_ENABLED", False)
-
-    def _no_session():
-        raise HTTPException(status_code=401, detail="Not authenticated")
-
-    app.dependency_overrides[deps_module.get_current_user] = _no_session
-
-    assert client.get("/api/v1/project-plans/unit/1/").status_code == 401

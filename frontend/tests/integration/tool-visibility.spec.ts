@@ -1,21 +1,29 @@
 /**
- * Issue #3429 — a deployment turns tools off. The workspace-home payload
- * lists the enabled tools, the home page shows only their sections, and a
- * page of a tool that is off sends the user back to the home page.
+ * Issue #3429 — a deployment hides tools of the home page with the
+ * APP_TOOL_<NAME>_ENABLED values of /injectEnv.js.
  * The backend mocks are in ``setup/home-module-visibility-mocks.ts``.
  */
-import { test, expect } from 'playwright/test';
+import { test, expect, type Page } from 'playwright/test';
 import {
   HOME_URL,
   mockHomeBackend,
 } from './setup/home-module-visibility-mocks';
 
-const RESULTS_URL = HOME_URL.replace(/home$/, 'results');
+// Serve the real /injectEnv.js with more values after it, the way a
+// deployment adds APP_* variables.
+async function injectValues(page: Page, values: Record<string, string>) {
+  await page.route(/\/injectEnv\.js$/, async (route) => {
+    const response = await route.fetch();
+    const extra = `Object.assign(window.injectedEnvVariable, ${JSON.stringify(values)});`;
+    await route.fulfill({
+      response,
+      body: `${await response.text()}\n${extra}`,
+    });
+  });
+}
 
 test.describe('tool visibility (#3429)', () => {
-  test('every tool is on: the home page shows the three sections', async ({
-    page,
-  }) => {
+  test('no value: the home page shows the three tools', async ({ page }) => {
     await mockHomeBackend(page);
     await page.goto(HOME_URL);
 
@@ -24,24 +32,18 @@ test.describe('tool visibility (#3429)', () => {
     await expect(page.locator('.co2-project-planner')).toBeVisible();
   });
 
-  test('only the Explorer is on: the other sections are not drawn', async ({
+  test('two tools are off: only the Explorer section is drawn', async ({
     page,
   }) => {
-    await mockHomeBackend(page, ['explorer']);
+    await injectValues(page, {
+      APP_TOOL_CALCULATOR_ENABLED: 'false',
+      APP_TOOL_PLANNER_ENABLED: 'false',
+    });
+    await mockHomeBackend(page);
     await page.goto(HOME_URL);
 
     await expect(page.locator('.co2-explorer')).toBeVisible({ timeout: 15000 });
     await expect(page.locator('.co2-calculator')).toHaveCount(0);
     await expect(page.locator('.co2-project-planner')).toHaveCount(0);
-  });
-
-  test('only the Explorer is on: a Calculator page goes back to home', async ({
-    page,
-  }) => {
-    await mockHomeBackend(page, ['explorer']);
-    await page.goto(RESULTS_URL);
-
-    await expect(page).toHaveURL(/\/home$/, { timeout: 15000 });
-    await expect(page.locator('.co2-explorer')).toBeVisible();
   });
 });

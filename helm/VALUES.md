@@ -37,9 +37,6 @@ no description has only a comment in `values.yaml`. The chart
 | backend.env.FRONTEND_URL | string | `""` |  |
 | backend.env.CSRF_ADDITIONAL_ORIGINS | string | `""` |  |
 | backend.env.ACCRED_AUTHORIZATION_HEALTHCHECK_URL | string | `"https://url-you-want-to-check"` |  |
-| backend.env.TOOL_CALCULATOR_ENABLED | string | `"true"` |  |
-| backend.env.TOOL_EXPLORER_ENABLED | string | `"true"` |  |
-| backend.env.TOOL_PLANNER_ENABLED | string | `"true"` |  |
 | backend.env.MIN_CONFIGURABLE_YEAR | string | `"2025"` |  |
 | backend.env.APP_MIN_REDUCTION_YEAR | string | `"1990"` |  |
 | backend.env.APP_MAX_REDUCTION_YEAR | string | `"2050"` |  |
@@ -200,6 +197,9 @@ no description has only a comment in `values.yaml`. The chart
 | frontend.env.APP_MATOMO_SITE_ID | string | `""` |  |
 | frontend.env.APP_PLANNER_MIN_YEAR | string | `""` |  |
 | frontend.env.APP_PLANNER_MAX_YEAR | string | `""` |  |
+| frontend.env.APP_TOOL_CALCULATOR_ENABLED | string | `""` |  |
+| frontend.env.APP_TOOL_EXPLORER_ENABLED | string | `""` |  |
+| frontend.env.APP_TOOL_PLANNER_ENABLED | string | `""` |  |
 | frontend.env.APP_DEMO_MODE | string | `"false"` |  |
 | frontend.env.APP_PRODUCTION_URL | string | `""` |  |
 | frontend.institutionAssets.image | string | `""` | Image that holds the institution folder, with its tag. An init container runs it: the image copies the folder into the volume at /out |
