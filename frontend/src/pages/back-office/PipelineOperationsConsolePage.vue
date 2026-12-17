@@ -80,6 +80,7 @@ const canRecalculate = computed(
 const yearOptions = computed(() =>
   [...yearConfigStore.configuredYears].map((y) => y.year).sort((a, b) => b - a),
 );
+const yearsLoadFailed = ref(false);
 
 // Abort dialog — one-step confirmation so an accidental click on a
 // row doesn't kill a long-running chain mid-flight.  Mirrors the
@@ -445,7 +446,10 @@ onMounted(() => {
   void store.fetch();
   void fetchWorkers();
   if (yearConfigStore.configuredYears.length === 0) {
-    void yearConfigStore.fetchConfiguredYears();
+    // The http hook reports the failure, the select shows it (#3218).
+    yearConfigStore.fetchConfiguredYears().catch(() => {
+      yearsLoadFailed.value = true;
+    });
   }
 });
 
@@ -643,6 +647,8 @@ onUnmounted(() => window.clearInterval(pollTimer));
             :label="$t('pipeops_filter_year')"
             :model-value="store.filters.year"
             :options="yearOptions"
+            :error="yearsLoadFailed"
+            :error-message="$t('load_failed_retry')"
             @update:model-value="(v) => store.applyFilters({ year: v })"
           />
           <q-input

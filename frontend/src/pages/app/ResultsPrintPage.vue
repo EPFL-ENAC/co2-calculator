@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { nOrDash } from '@/utils/number';
 import { toPrintDocumentTitle } from '@/utils/unitPerimeterLabel';
@@ -120,12 +120,20 @@ function formatPercentChange(value: number | null | undefined): string {
   return percentChangeFormatter.format(value / 100);
 }
 
-onMounted(async () => {
-  const carbonReportId = await initWorkspaceFromRoute();
-  if (!carbonReportId) return;
+// A failed load says so instead of loading forever (#3218).
+const loadFailed = ref(false);
 
-  await loadModulesConfig();
-  await fetchAllData(carbonReportId);
+onMounted(async () => {
+  try {
+    const carbonReportId = await initWorkspaceFromRoute();
+    if (!carbonReportId) return;
+
+    await loadModulesConfig();
+    await fetchAllData(carbonReportId);
+  } catch {
+    loadFailed.value = true;
+    return;
+  }
 
   // Chrome seeds the "Save as PDF" filename from the document title.
   document.title = toPrintDocumentTitle(
@@ -136,7 +144,11 @@ onMounted(async () => {
 </script>
 
 <template>
-  <PrintReportShell :loading="resultsSummaryLoading || !resultsSummary">
+  <PrintReportShell
+    :loading="!loadFailed && (resultsSummaryLoading || !resultsSummary)"
+    :empty="loadFailed"
+    :empty-message="$t('load_failed_retry')"
+  >
     <template v-if="resultsSummary">
       <ReportPage
         :title="$t('results_print_title')"

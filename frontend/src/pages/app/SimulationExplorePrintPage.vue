@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import ReportPage from '@/components/organisms/ReportPage.vue';
 import BigNumber from '@/components/molecules/BigNumber.vue';
 import CarbonFootPrintPerPersonChart from '@/components/charts/results/CarbonFootPrintPerPersonChart.vue';
@@ -24,18 +25,32 @@ const {
   fetchAllData,
 } = useSimulationExplorePrintData();
 
+const { t } = useI18n();
+
+// A failed load says so instead of loading forever (#3218).
+const loadFailed = ref(false);
+const emptyMessage = computed(() =>
+  loadFailed.value
+    ? t('load_failed_retry')
+    : t('simulation_explore_print_no_exploration'),
+);
+
 onMounted(async () => {
-  const carbonReportId = await initWorkspaceFromRoute();
-  if (!carbonReportId) return;
-  await fetchAllData(carbonReportId);
+  try {
+    const carbonReportId = await initWorkspaceFromRoute();
+    if (!carbonReportId) return;
+    await fetchAllData(carbonReportId);
+  } catch {
+    loadFailed.value = true;
+  }
 });
 </script>
 
 <template>
   <PrintReportShell
-    :loading="loading"
-    :empty="noExploration"
-    :empty-message="$t('simulation_explore_print_no_exploration')"
+    :loading="loading && !loadFailed"
+    :empty="loadFailed || noExploration"
+    :empty-message="emptyMessage"
   >
     <ReportPage
       :title="$t('simulation_explore_page_title')"

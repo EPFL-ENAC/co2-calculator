@@ -563,6 +563,10 @@ export default {
     en: 'The database is temporarily unavailable. Your changes were not saved. Please try again in a few moments.',
     fr: 'La base de données est momentanément indisponible. Vos modifications ne sont pas enregistrées. Réessayez dans quelques instants.',
   },
+  load_failed_retry: {
+    en: 'This data could not be loaded. Reload the page to try again.',
+    fr: 'Impossible de charger ces données. Rechargez la page pour réessayer.',
+  },
   http_error_occurred: {
     en: 'An error occurred: {status} {text}',
     fr: 'Une erreur est survenue : {status} {text}',

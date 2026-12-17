@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BigNumber from '@/components/molecules/BigNumber.vue';
 import ReportPage from '@/components/organisms/ReportPage.vue';
@@ -91,15 +91,26 @@ const yearsTotalTitle = computed(() =>
   ),
 );
 
-onMounted(async () => {
-  const resolved = await initWorkspaceFromRoute();
-  if (!resolved) {
-    notFound.value = true;
-    loading.value = false;
-    return;
-  }
+// A failed load says so: it must not read as a missing plan (#3218).
+const loadFailed = ref(false);
+const emptyMessage = computed(() =>
+  loadFailed.value ? t('load_failed_retry') : t('project_planner_not_found'),
+);
 
-  await fetchAllData();
+onMounted(async () => {
+  try {
+    const resolved = await initWorkspaceFromRoute();
+    if (!resolved) {
+      notFound.value = true;
+      return;
+    }
+    await fetchAllData();
+  } catch {
+    loadFailed.value = true;
+    return;
+  } finally {
+    loading.value = false;
+  }
 
   // Chrome seeds the "Save as PDF" filename from the document title.
   document.title = toPrintDocumentTitle(
@@ -112,8 +123,8 @@ onMounted(async () => {
 <template>
   <PrintReportShell
     :loading="loading"
-    :empty="notFound || plan === null"
-    :empty-message="$t('project_planner_not_found')"
+    :empty="loadFailed || notFound || plan === null"
+    :empty-message="emptyMessage"
   >
     <template v-if="plan">
       <ReportPage

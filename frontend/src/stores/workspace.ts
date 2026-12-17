@@ -1,5 +1,4 @@
 import { defineStore } from 'pinia';
-import { HTTPError } from 'ky';
 import type { PersistenceOptions } from 'pinia-plugin-persistedstate';
 import { ref } from 'vue';
 import { api } from '@/api/http';
@@ -11,13 +10,12 @@ import type { SimulatorPlan } from '@/stores/simulatorPlans';
 import type { FlatUserPermissions } from '@/utils/permission';
 import { useModuleStore } from '@/stores/modules';
 import { CARBON_PROJECT } from '@/constant/carbon-project';
+import { hasHttpStatus } from '@/utils/errors';
 
 // The backend refused this unit (403) or does not know it (404): an answer
 // the guards act on. Any other failure is not an answer and rejects (#3218).
 function isRefusal(error: unknown): boolean {
-  return (
-    error instanceof HTTPError && [403, 404].includes(error.response.status)
-  );
+  return hasHttpStatus(error, [403, 404]);
 }
 
 export interface Unit {
