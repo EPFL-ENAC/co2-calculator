@@ -1,6 +1,6 @@
 <template>
-  <!-- Persistent and maximized: it covers the page, which stays mounted
-       under it so typed input survives, and traps the focus (#3218). -->
+  <!-- Persistent and maximized: it covers the page and traps the focus.
+       The page stays mounted under it, so recovery needs no reload (#3218). -->
   <q-dialog
     :model-value="true"
     persistent
@@ -32,7 +32,10 @@
             </div>
 
             <div class="q-px-lg" style="max-width: 600px">
-              <p class="text-body1 text-grey-6 q-ma-none">
+              <p
+                class="text-body1 text-grey-6 q-ma-none"
+                data-testid="outage-message"
+              >
                 {{ t('outage_message') }}
               </p>
             </div>

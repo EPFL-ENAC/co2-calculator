@@ -226,13 +226,18 @@ export const api = ky.create({
             openOutage(outageNotice, 'reload');
             return;
           }
-          if (!confirmOutage(outageNotice)) return;
-          Notify.create({
+          const confirmed = confirmOutage(outageNotice);
+          if (!confirmed) return;
+          const dismiss = Notify.create({
             color: 'warning',
             message: i18n.global.t(outageNotice),
             position: 'top',
             timeout: 10000,
             actions: [{ icon: matClose, color: 'white' }],
+          });
+          // The layer repeats the notice: one message on screen, not two.
+          void confirmed.then((down) => {
+            if (down) dismiss();
           });
         } else if (!res.ok) {
           // Capture 5xx in GlitchTip. 4xx is usually client/business-logic

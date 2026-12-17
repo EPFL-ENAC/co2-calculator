@@ -51,6 +51,8 @@ test('an outage the probe confirms covers the page and keeps the input', async (
 
   await expect(page.getByTestId('outage-layer')).toBeVisible();
   await expect(page.getByTestId('outage-notice')).toHaveText(NOTICE);
+  // The layer repeats the notice, so the toast closes.
+  await expect(page.locator('.q-notification')).toHaveCount(0);
   await expect(component.getByTestId('typed')).toHaveValue('unsaved entry');
 });
 

@@ -7,7 +7,7 @@ import { ref } from 'vue';
  * - `checking`: one request met a known outage. One `/session` probe decides
  *   whether it was a blip (the toast was the whole event) or an outage.
  * - `down`: the layer covers the page. The page stays mounted under it, so
- *   what the user typed survives.
+ *   recovery closes the layer without a reload.
  *
  * No store, i18n or http import here: http.ts imports this file and hands
  * it the probe, so there is no import cycle.
@@ -73,19 +73,20 @@ export function openOutage(
 /**
  * A request met a known outage mid-session. One pool timeout on one pod
  * answers the same 503, so the layer opens only if the probe fails too.
- * Returns false when an outage is already being handled: one toast per
- * outage, not one per request.
+ * Resolves to true when the layer opened. Returns null when an outage is
+ * already being handled: one toast per outage, not one per request.
  */
-export function confirmOutage(noticeKey: string): boolean {
-  if (outageState.value !== 'none') return false;
+export function confirmOutage(noticeKey: string): Promise<boolean> | null {
+  if (outageState.value !== 'none') return null;
   outageNoticeKey.value = noticeKey;
   outageState.value = 'checking';
-  void probe().then((result) => {
+  return probe().then((result) => {
     // A guard may have opened the layer while the probe ran.
-    if (outageState.value !== 'checking') return;
-    outageState.value = result === 'outage' ? 'down' : 'none';
+    if (outageState.value === 'checking') {
+      outageState.value = result === 'outage' ? 'down' : 'none';
+    }
+    return outageState.value === 'down';
   });
-  return true;
 }
 
 /**

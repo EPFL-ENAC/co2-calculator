@@ -572,8 +572,8 @@ export default {
     fr: 'Momentanément indisponible',
   },
   outage_message: {
-    en: 'This page tries again every 30 seconds. What you typed stays on the page behind this message.',
-    fr: 'Cette page réessaie toutes les 30 secondes. Ce que vous avez saisi reste sur la page derrière ce message.',
+    en: 'This page tries again every 30 seconds.',
+    fr: 'Cette page réessaie toutes les 30 secondes.',
   },
   outage_retry: {
     en: 'Try again',
