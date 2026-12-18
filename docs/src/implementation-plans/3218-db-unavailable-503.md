@@ -66,9 +66,13 @@ goes to the login page. On the first load, any failure opens the layer
 with a generic notice, because nothing else is on screen. Mid-session, a
 500 is a bug, not an outage: it keeps the red toast and opens no layer.
 
-The layer does not say that typed input survives. The project planner
-puts the saved name back when a save fails, so that is not true for every
-form.
+Mid-session, the page stays mounted under the layer. The project
+planner name used to put the saved name back when its save failed, so the
+user lost the typed name under the layer. It now keeps the typed name,
+marks the field "Not saved", and saves again when the user leaves the
+field. This applies to every failed save, a 403 or a 422 too, not only
+an outage. The layer itself makes no promise about typed input, because
+each form owns what it does on a failed save.
 
 ## Audit: a redirect comes from an answer, never from a failure
 
@@ -103,9 +107,6 @@ Left as they are, out of scope:
   it lets the user in. The backend still enforces access.
 - The backoffice and module loaders that return empty data feed no
   redirect.
-- A form that saves on blur can put the saved value back when the save
-  fails (the project planner name does). The layer makes no promise about
-  typed input.
 - A `/session` call that never answers leaves the first load blank until
   the request times out.
 
@@ -131,6 +132,9 @@ Left as they are, out of scope:
   `/session` keeps the URL and opens the layer, and the session is asked
   again on the next navigation. Controls: a 401 and an anonymous answer
   still go to the login page.
+- `frontend/tests/unit/planner-name-save-failure.spec.ts`: a failed name
+  save keeps the typed name and marks it "Not saved", leaving the field
+  again saves it, and a successful save shows no mark.
 
 ## Not done
 

@@ -187,6 +187,10 @@ export default {
     en: 'Project name',
     fr: 'Nom du projet',
   },
+  planner_name_not_saved: {
+    en: 'Not saved. Leave the field to save it again.',
+    fr: 'Non enregistré. Quittez le champ pour réessayer.',
+  },
   project_planner_not_found: {
     en: 'This project does not exist or has been deleted.',
     fr: "Ce projet n'existe pas ou a été supprimé.",
