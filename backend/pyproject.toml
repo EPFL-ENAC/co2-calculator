@@ -6,7 +6,7 @@ requires-python = ">=3.14,<3.15"
 dependencies = [
     "itsdangerous==2.2.0",
     "aiosqlite==0.22.1",                # fall back for when no external db is provided
-    "fastapi[standard]==0.166.0",
+    "fastapi[standard]==0.167.0",
     "starlette==1.10.0",
     "uvicorn[standard]==0.56.0",
     "python-multipart==0.0.34",
@@ -28,7 +28,7 @@ dependencies = [
     "opentelemetry-distro==0.66b2",
     "opentelemetry-exporter-otlp==1.45.2",
     "elasticsearch==8.19.3",
-    "pyyaml==6.0.4",
+    "pyyaml==6.0.5",
     "cryptography==50.0.2",
     "opentelemetry-api==1.45.2",
     "opentelemetry-instrumentation-fastapi==0.66b2",
@@ -149,7 +149,7 @@ dev = [
     "ruff>=0.17.7",
     "httpx>=0.29.0",
     "locust>=2.48.0",
-    "pytest-env>=1.9.0",
+    "pytest-env>=1.11.1",
     "faker>=40.69.0",
     "docker>=7.2.0",
     "asyncpg>=0.32.0",

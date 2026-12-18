@@ -12,8 +12,8 @@
   "devDependencies": {
     "@commitlint/cli": "=21.3.0",
     "@commitlint/config-conventional": "=21.3.0",
-    "@evilmartians/lefthook": "=2.3.2",
-    "prettier": "=3.10.2"
+    "@evilmartians/lefthook": "=2.3.3",
+    "prettier": "=3.10.3"
   },
   "version": "1.5.7"
 }
