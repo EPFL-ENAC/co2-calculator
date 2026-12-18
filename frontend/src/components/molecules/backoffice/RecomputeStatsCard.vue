@@ -24,6 +24,8 @@
         clearable
         :placeholder="$t('pipeops_recompute_year_placeholder')"
         :options="yearOptions"
+        :error="yearsLoadFailed"
+        :error-message="$t('load_failed_retry')"
         style="width: 140px"
         class="q-mr-sm"
       />
@@ -90,6 +92,7 @@ const year = ref<number | null>(null);
 const moduleTypeId = ref<number | null>(null);
 const confirmDialog = ref(false);
 const triggering = ref(false);
+const yearsLoadFailed = ref(false);
 
 // Only years that actually have a year-configuration row are valid
 // recompute targets — an arbitrary typed year could silently no-op
@@ -101,7 +104,10 @@ const yearOptions = computed(() =>
 
 onMounted(() => {
   if (yearConfigStore.configuredYears.length === 0) {
-    void yearConfigStore.fetchConfiguredYears();
+    // The http hook reports the failure, the select shows it (#3218).
+    yearConfigStore.fetchConfiguredYears().catch(() => {
+      yearsLoadFailed.value = true;
+    });
   }
 });
 

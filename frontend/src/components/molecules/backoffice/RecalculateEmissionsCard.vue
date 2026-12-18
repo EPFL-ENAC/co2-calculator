@@ -38,6 +38,8 @@
         outlined
         :placeholder="$t('pipeops_recompute_year_placeholder')"
         :options="yearOptions"
+        :error="yearsLoadFailed"
+        :error-message="$t('load_failed_retry')"
         style="width: 140px"
         class="q-mr-sm"
         data-testid="recalc-year"
@@ -110,6 +112,7 @@ const dataEntryTypeId = ref<number | null>(null);
 const year = ref<number | null>(null);
 const confirmDialog = ref(false);
 const triggering = ref(false);
+const yearsLoadFailed = ref(false);
 
 // Same year source as RecomputeStatsCard: only configured years.
 const yearOptions = computed(() =>
@@ -118,7 +121,10 @@ const yearOptions = computed(() =>
 
 onMounted(() => {
   if (yearConfigStore.configuredYears.length === 0) {
-    void yearConfigStore.fetchConfiguredYears();
+    // The http hook reports the failure, the select shows it (#3218).
+    yearConfigStore.fetchConfiguredYears().catch(() => {
+      yearsLoadFailed.value = true;
+    });
   }
 });
 

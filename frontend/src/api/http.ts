@@ -2,6 +2,7 @@ import { matClose } from '@quasar/extras/material-icons';
 import ky, { type Options } from 'ky';
 import { Notify } from 'quasar';
 import { i18n } from '@/boot/i18n';
+import { configureOutageProbe, confirmOutage, openOutage } from './outage';
 import { captureError, traceparent } from '@/utils/glitchtip';
 
 declare module 'ky' {
@@ -20,6 +21,22 @@ export const API_LOGIN_TEST_URL = '/api/v1/auth/login-test';
 export const API_ME_URL = 'session';
 export const API_LOGOUT_URL = 'session';
 export const loginPageName = '/en/login';
+
+// Each 503 `detail` the backend sends for an outage, and the notice that
+// names the service that is down (#3218). A new service adds one entry.
+const OUTAGE_NOTICES = new Map<unknown, string>([
+  ['database_unavailable', 'database_unavailable_notice'],
+]);
+
+/** The JSON `detail` of an error response, or undefined for a non-JSON body. */
+async function readDetail(res: Response): Promise<unknown> {
+  try {
+    const body = (await res.clone().json()) as { detail?: unknown };
+    return body.detail;
+  } catch {
+    return undefined;
+  }
+}
 
 const isSessionCheck = (u: string, m: string) =>
   /\/session(?:\?.*)?$/.test(u) && m.toUpperCase() === 'GET';
@@ -69,6 +86,11 @@ export const api = ky.create({
     ],
     afterResponse: [
       async (req, options, res) => {
+        // An unknown 503 detail stays a 5xx below: red toast and GlitchTip.
+        const outageNotice =
+          res.status === 503
+            ? OUTAGE_NOTICES.get(await readDetail(res))
+            : undefined;
         if (res.status === 401) {
           // The bootstrap GET answers 200 when anonymous; its 401 means the
           // cookie the browser holds is expired or refused. bootstrap()
@@ -194,6 +216,29 @@ export const api = ky.create({
             ? `/unauthorized?${queryString}`
             : '/unauthorized';
           location.replace(redirectUrl);
+        } else if (outageNotice) {
+          // An outage, not a bug (#3218): its alert covers it, so no
+          // GlitchTip event. The caller still gets the HTTPError: nothing
+          // here resets the form that sent it.
+          if ((options as ApiOptions).skipErrorCodes?.includes(503)) return;
+          // The bootstrap GET is the probe itself: nothing is drawn yet.
+          if (isSessionCheck(req.url, req.method)) {
+            openOutage(outageNotice, 'reload');
+            return;
+          }
+          const confirmed = confirmOutage(outageNotice);
+          if (!confirmed) return;
+          const dismiss = Notify.create({
+            color: 'warning',
+            message: i18n.global.t(outageNotice),
+            position: 'top',
+            timeout: 10000,
+            actions: [{ icon: matClose, color: 'white' }],
+          });
+          // The layer repeats the notice: one message on screen, not two.
+          void confirmed.then((down) => {
+            if (down) dismiss();
+          });
         } else if (!res.ok) {
           // Capture 5xx in GlitchTip. 4xx is usually client/business-logic
           // (validation, "not found", etc.) and not worth exception noise;
@@ -256,6 +301,17 @@ export const api = ky.create({
     ],
   },
 });
+
+// Above PgBouncer's 120 s query_wait_timeout, so a queued pool still gets
+// its 503 back instead of a probe that gives up first.
+const OUTAGE_PROBE_TIMEOUT_MS = 150_000;
+
+configureOutageProbe(() =>
+  api.get(API_ME_URL, {
+    skipErrorCodes: [500, 502, 503, 504],
+    timeout: OUTAGE_PROBE_TIMEOUT_MS,
+  }),
+);
 
 // `typeof import.meta.env !== 'undefined' &&` guards this: this file can be
 // loaded by Playwright's component-test collection phase directly in Node,

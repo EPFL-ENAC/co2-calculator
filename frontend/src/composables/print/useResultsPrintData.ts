@@ -280,8 +280,6 @@ export function useResultsPrintData() {
             excludedModules.value,
           )
         : await getResultsSummary(carbonReportId, excludedModules.value);
-    } catch {
-      resultsSummary.value = null;
     } finally {
       resultsSummaryLoading.value = false;
     }

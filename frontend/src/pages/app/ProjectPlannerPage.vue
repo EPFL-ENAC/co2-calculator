@@ -1,6 +1,11 @@
 <template>
   <q-page class="page-grid">
-    <q-card v-if="notFound" flat class="container">
+    <q-card
+      v-if="loadState !== 'loaded'"
+      flat
+      class="container"
+      data-testid="planner-load-state"
+    >
       <q-icon
         :name="outlinedCalendarMonth"
         color="info"
@@ -9,7 +14,7 @@
       />
       <h1 class="text-h2 q-mb-md">{{ $t('project_planner_page_title') }}</h1>
       <p class="text-body1 q-mb-md">
-        {{ $t('project_planner_not_found') }}
+        {{ loadStateMessage }}
       </p>
       <q-btn
         unelevated
@@ -280,6 +285,7 @@ import {
 } from '@/stores/simulatorPlans';
 import { useWorkspaceStore } from '@/stores/workspace';
 import { useYearConfigStore } from '@/stores/yearConfig';
+import { hasHttpStatus } from '@/utils/errors';
 import { sumBreakdownTonnes } from '@/utils/breakdownTotal';
 import { toEmissionBreakdown } from '@/utils/emissionStatsAdapter';
 import { formatTonnesCO2 } from '@/utils/number';
@@ -302,7 +308,14 @@ const yearConfigStore = useYearConfigStore();
 const unitId = computed(() => workspaceStore.selectedUnit!.id);
 
 const plan = ref<SimulatorPlan | null>(null);
-const notFound = ref(false);
+// Only a 404 means the plan is gone: a 503 or a lost connection is a failure
+// the user can retry, and must not look like a deleted plan (#3218).
+const loadState = ref<'loaded' | 'not_found' | 'failed'>('loaded');
+const loadStateMessage = computed(() =>
+  loadState.value === 'not_found'
+    ? t('project_planner_not_found')
+    : t('load_failed_retry'),
+);
 // `${year}-${module}` of every expanded module. Any number can be open at
 // once, except the same module in two years: the module store keys its
 // submodule rows by submodule id alone, so both would read one another's data.
@@ -422,15 +435,19 @@ function onPlanUpdated(updated: SimulatorPlan) {
 onMounted(async () => {
   try {
     plan.value = await plansStore.getPlan(Number(route.params.planId));
-  } catch {
-    notFound.value = true;
+  } catch (error: unknown) {
+    loadState.value = hasHttpStatus(error, [404]) ? 'not_found' : 'failed';
     return;
   }
-  await Promise.all([
-    plansStore.fetchPlanYears(plan.value.id),
-    plansStore.fetchAggregateStats(plan.value.id),
-    yearConfigStore.fetchConfiguredYears(),
-  ]);
+  try {
+    await Promise.all([
+      plansStore.fetchPlanYears(plan.value.id),
+      plansStore.fetchAggregateStats(plan.value.id),
+      yearConfigStore.fetchConfiguredYears(),
+    ]);
+  } catch {
+    loadState.value = 'failed';
+  }
 });
 
 onUnmounted(() => {

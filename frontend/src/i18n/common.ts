@@ -559,6 +559,30 @@ export default {
     en: 'FTE',
     fr: 'EPT',
   },
+  database_unavailable_notice: {
+    en: 'The database is temporarily unavailable. Your changes were not saved. Please try again in a few moments.',
+    fr: 'La base de données est momentanément indisponible. Vos modifications ne sont pas enregistrées. Réessayez dans quelques instants.',
+  },
+  outage_unknown_notice: {
+    en: 'The server did not answer. Your changes were not saved. Please try again in a few moments.',
+    fr: "Le serveur n'a pas répondu. Vos modifications ne sont pas enregistrées. Réessayez dans quelques instants.",
+  },
+  outage_title: {
+    en: 'Temporarily unavailable',
+    fr: 'Momentanément indisponible',
+  },
+  outage_message: {
+    en: 'This page tries again every 30 seconds.',
+    fr: 'Cette page réessaie toutes les 30 secondes.',
+  },
+  outage_retry: {
+    en: 'Try again',
+    fr: 'Réessayer',
+  },
+  load_failed_retry: {
+    en: 'This data could not be loaded. Reload the page to try again.',
+    fr: 'Impossible de charger ces données. Rechargez la page pour réessayer.',
+  },
   http_error_occurred: {
     en: 'An error occurred: {status} {text}',
     fr: 'Une erreur est survenue : {status} {text}',

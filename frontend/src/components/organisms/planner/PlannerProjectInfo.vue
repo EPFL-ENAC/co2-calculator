@@ -30,7 +30,9 @@
         outlined
         dense
         hide-bottom-space
-        :error="nameTouched && nameInput.trim().length === 0"
+        data-testid="planner-name"
+        :error="nameEmpty || nameSaveFailed"
+        :error-message="nameSaveFailed ? $t('planner_name_not_saved') : ''"
         @blur="saveName"
         @keyup.enter="saveName"
       />
@@ -179,6 +181,11 @@ const startYearInput = ref<number | null>(props.plan.start_year ?? null);
 const endYearInput = ref<number | null>(props.plan.end_year ?? null);
 const grantProposalInput = ref(props.plan.is_grant_proposal);
 const nameTouched = ref(false);
+const nameEmpty = computed(
+  () => nameTouched.value && nameInput.value.trim().length === 0,
+);
+// A failed save keeps what the user typed, marked as not saved (#3218).
+const nameSaveFailed = ref(false);
 const saving = ref(false);
 const generatingSections = ref(false);
 
@@ -346,6 +353,8 @@ async function defaultGrantReferenceYear() {
 async function saveName() {
   nameTouched.value = true;
   if (saving.value) return;
+  // Each attempt starts clean: only a failure below marks the field.
+  nameSaveFailed.value = false;
 
   const trimmedName = nameInput.value.trim();
   if (!trimmedName || trimmedName === props.plan.name) return;
@@ -357,7 +366,8 @@ async function saveName() {
       await plansStore.updatePlan(props.plan.id, { name: trimmedName }),
     );
   } catch {
-    nameInput.value = props.plan.name;
+    // The http hook already said why. Leaving the field saves again.
+    nameSaveFailed.value = true;
   } finally {
     saving.value = false;
   }

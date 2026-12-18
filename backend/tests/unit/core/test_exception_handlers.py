@@ -5,6 +5,11 @@ Tests cover:
 - db_unavailable_handler
 """
 
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import psycopg
@@ -25,6 +30,28 @@ from app.core.exceptions import (
     RecordAccessDeniedError,
 )
 from app.main import app as main_app
+
+BACKEND_ROOT = Path(__file__).resolve().parents[3]
+
+# Run in a child process: instrument FastAPI as opentelemetry-instrument
+# does, import app.main, and print the handlers its built stack holds.
+_STACK_PROBE = """
+import json
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+FastAPIInstrumentor().instrument()
+import app.main
+from starlette.middleware.exceptions import ExceptionMiddleware
+from sqlalchemy.exc import DBAPIError, TimeoutError
+from app.core.exceptions import PermissionDeniedError
+node = app.main.app.middleware_stack
+while not isinstance(node, ExceptionMiddleware):
+    node = node.app
+handlers = node._exception_handlers
+print(json.dumps({
+    cls.__name__: getattr(handlers.get(cls), "__name__", None)
+    for cls in (TimeoutError, DBAPIError, PermissionDeniedError)
+}))
+"""
 
 
 class TestPermissionDeniedHandler:
@@ -185,6 +212,34 @@ class TestDbUnavailableHandler:
         for exc_class in (SQLAlchemyTimeoutError, DBAPIError):
             assert main_app.exception_handlers[exc_class] is db_unavailable_handler
 
+    def test_handlers_survive_opentelemetry_instrument(self, tmp_path):
+        """#3218: prod answered 500, not 503, on a PgBouncer outage.
+
+        Under opentelemetry-instrument, exclude_per_chunk_asgi_spans() builds
+        the middleware stack mid-module, and Starlette copies the handlers
+        into ExceptionMiddleware at that moment: handlers registered after
+        it were in ``app.exception_handlers`` but never ran. Import app.main
+        the way prod boots it and look inside the built stack. A child
+        process does the import, so its routers, metrics and engine do not
+        register twice in this one. It runs in tmp_path, so no .env is read.
+        """
+        result = subprocess.run(
+            [sys.executable, "-c", _STACK_PROBE],
+            cwd=tmp_path,
+            env={**os.environ, "PYTHONPATH": str(BACKEND_ROOT)},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+        assert result.returncode == 0, result.stderr
+        handlers = json.loads(result.stdout.strip().splitlines()[-1])
+        assert handlers == {
+            "TimeoutError": "db_unavailable_handler",
+            "DBAPIError": "db_unavailable_handler",
+            "PermissionDeniedError": "permission_denied_handler",
+        }
+
     @pytest.mark.parametrize(
         "exc",
         [
@@ -228,6 +283,18 @@ class TestDbUnavailableHandler:
                 ),
                 id="too-many-connections-53300",
             ),
+            pytest.param(
+                OperationalError(
+                    None,
+                    None,
+                    psycopg.OperationalError(
+                        'connection failed: connection to server at "10.0.0.1", '
+                        "port 5432 failed: FATAL:  server login has been failing, "
+                        "cached error: connect failed (server_login_retry)"
+                    ),
+                ),
+                id="pgbouncer-server-login-retry-3218",
+            ),
         ],
     )
     def test_db_unavailable_is_503(self, exc):
@@ -235,10 +302,15 @@ class TestDbUnavailableHandler:
             resp = _client_raising(exc).get("/boom")
 
         assert resp.status_code == status.HTTP_503_SERVICE_UNAVAILABLE
-        assert resp.json() == {"detail": "Database temporarily unavailable"}
-        # Answering 503 must not swallow the error: it is logged, traceback on.
+        assert resp.json() == {"detail": "database_unavailable"}
+        assert resp.headers["Retry-After"] == "30"
+        # Answering 503 must not swallow the error: one line, no traceback.
         log.error.assert_called_once()
-        assert log.error.call_args.kwargs["exc_info"] is exc
+        assert "exc_info" not in log.error.call_args.kwargs
+        assert log.error.call_args.kwargs["extra"]["event"] == "db_unavailable"
+        assert log.error.call_args.kwargs["extra"]["path"] == "/boom"
+        # The statement and its bound parameters stay out of the log.
+        assert "SELECT" not in str(log.error.call_args.args[1])
 
     @pytest.mark.parametrize(
         "exc",

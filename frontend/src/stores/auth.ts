@@ -121,6 +121,9 @@ export const useAuthStore = defineStore('auth', () => {
       try {
         loading.value = true;
         const raw = await fetchSession();
+        // Set on an answer only (#3218): after a failure the next
+        // navigation asks again instead of reading "logged out".
+        hasChecked.value = true;
         if (!raw?.user) {
           user.value = null;
           return null;
@@ -144,7 +147,6 @@ export const useAuthStore = defineStore('auth', () => {
         return u;
       } finally {
         loading.value = false;
-        hasChecked.value = true;
         inflight = null;
       }
     })();

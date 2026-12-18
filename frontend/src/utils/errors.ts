@@ -3,6 +3,15 @@ import { HTTPError } from 'ky';
 import { QNotifyCreateOptions } from 'quasar';
 
 /**
+ * True when the backend answered with one of these statuses. Only such an
+ * answer drives a "not found" or "refused" state: a 503, a 500 or a lost
+ * connection is a failure, and must not look like one (#3218).
+ */
+export function hasHttpStatus(error: unknown, statuses: number[]): boolean {
+  return error instanceof HTTPError && statuses.includes(error.response.status);
+}
+
+/**
  * Permission error details extracted from a 403 response.
  */
 export interface PermissionErrorDetails {

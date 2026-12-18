@@ -12,6 +12,7 @@ import { useAuthStore } from '@/stores/auth';
 import { useWorkspaceStore } from '@/stores/workspace';
 import { useYearConfigStore } from '@/stores/yearConfig';
 import { sumBreakdownTonnes } from '@/utils/breakdownTotal';
+import { hasHttpStatus } from '@/utils/errors';
 import {
   toEmissionBreakdown,
   type ReportStats,
@@ -212,7 +213,9 @@ export function useProjectPlannerPrintData() {
     try {
       try {
         plan.value = await plansStore.getPlan(Number(route.params.planId));
-      } catch {
+      } catch (error: unknown) {
+        // Only a 404 is a missing plan; any other failure rejects (#3218).
+        if (!hasHttpStatus(error, [404])) throw error;
         notFound.value = true;
         return;
       }

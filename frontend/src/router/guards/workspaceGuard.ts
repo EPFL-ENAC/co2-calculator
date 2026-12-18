@@ -1,4 +1,5 @@
-import type { RouteLocationNormalized } from 'vue-router';
+import { START_LOCATION, type RouteLocationNormalized } from 'vue-router';
+import { openOutage, UNKNOWN_OUTAGE_NOTICE } from '@/api/outage';
 import {
   useTimelineStore,
   useModuleStore,
@@ -79,7 +80,7 @@ async function validateUnit() {
  * `:unit` param against the user's units, selects (or creates) the carbon
  * report for `:year`, loads the module states, and fetches the year
  * configuration. Returns `true` on success, or a redirect location back to the
- * landing resolver when the unit is invalid.
+ * landing resolver when the unit is invalid. Rejects when a fetch fails.
  */
 export async function loadWorkspaceFromRoute(to: RouteLocationNormalized) {
   // Lighthouse CI bypass: skip unit validation so workspace pages render without a backend.
@@ -209,5 +210,19 @@ export default async function workspaceGuard(
   ) {
     return true;
   }
-  return loadWorkspaceFromRoute(to);
+  const workspaceStore = useWorkspaceStore();
+  // A failed fetch is not an answer (#3218): the user stays on the page and
+  // the workspace they had, and the http hook already showed why.
+  const { selectedParams, selectedUnit, selectedYear } = workspaceStore;
+  try {
+    return await loadWorkspaceFromRoute(to);
+  } catch (error: unknown) {
+    console.error('[workspaceGuard] navigation aborted:', error);
+    // On the first navigation nothing is drawn: show the outage layer.
+    if (from === START_LOCATION) openOutage(UNKNOWN_OUTAGE_NOTICE, 'reload');
+    workspaceStore.setSelectedParams(selectedParams);
+    workspaceStore.setUnit(selectedUnit);
+    workspaceStore.setYear(selectedYear);
+    return false;
+  }
 }
