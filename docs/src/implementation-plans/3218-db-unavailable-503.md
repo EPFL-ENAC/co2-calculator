@@ -1,11 +1,13 @@
 ---
 status: delivered
 issue: 3218
-last_updated: 2026-12-17
-summary: Exception handlers were dropped in prod by the OTel stack rebuild; DB outages now answer 503 + Retry-After, the frontend shows a notice instead of a GlitchTip error, and a failed fetch no longer sends the user to /unauthorized.
+last_updated: 2026-12-18
+summary: Exception handlers were dropped in prod by the OTel stack rebuild; DB outages now answer 503 + Retry-After, a confirmed outage covers the page with a layer that names the database, and a failed fetch no longer sends the user to another page.
 ---
 
 # 3218 — Return HTTP 503 when the database is not available
+
+![The outage layer after a save failed with the database down](assets/3218-db-unavailable-notice.png)
 
 ## Cause
 
@@ -38,6 +40,35 @@ pytest the app is not instrumented, so the handlers worked there.
 - A failed fetch no longer moves the user (found while testing this fix:
   a workspace switch during the outage showed "403: no reporting year is
   currently open"). See the audit below.
+- A failed load shows "This data could not be loaded", not "not found".
+  Only a 404 means "not found" (`hasHttpStatus` in `utils/errors.ts`).
+
+## Outage layer
+
+A notice alone let the user keep clicking on a page that could not save.
+A confirmed outage now covers the page (`frontend/src/api/outage.ts`,
+`components/layout/OutageLayer.vue`):
+
+1. A 503 with a known detail shows the toast and sends one probe,
+   `GET /session`. Parallel failures share the same probe.
+2. If the probe answers 503, the layer opens and the toast closes. Any
+   answer (2xx or 401) means a blip: the toast was the whole event.
+3. The layer is a persistent, maximized dialog. The page stays mounted
+   under it. It probes again every 30 seconds while the tab is visible,
+   and on "Try again".
+4. When the probe answers, the layer closes. After a failed first load,
+   nothing was drawn, so the page reloads instead.
+
+A failed `/session` on the first load (`authGuard`) and a failed load on
+the first navigation (`workspaceGuard`, `redirectToDefaultRoute`) open the
+layer in reload mode. The URL stays. Only a 401 or an anonymous answer
+goes to the login page. On the first load, any failure opens the layer
+with a generic notice, because nothing else is on screen. Mid-session, a
+500 is a bug, not an outage: it keeps the red toast and opens no layer.
+
+The layer does not say that typed input survives. The project planner
+puts the saved name back when a save fails, so that is not true for every
+form.
 
 ## Audit: a redirect comes from an answer, never from a failure
 
@@ -70,14 +101,13 @@ Left as they are, out of scope:
 
 - `moduleEnabledGuard` fails open: if the year configuration fetch fails,
   it lets the user in. The backend still enforces access.
-- `authGuard`: if `/session` fails with a status other than 401 on the
-  first load, the user sees the login page, and the session is not asked
-  again until a reload.
 - The backoffice and module loaders that return empty data feed no
   redirect.
-- On a first load, a guard that stops the navigation leaves a blank page
-  under the notice. This needs `/session` to succeed and the next fetch
-  to fail.
+- A form that saves on blur can put the saved value back when the save
+  fails (the project planner name does). The layer makes no promise about
+  typed input.
+- A `/session` call that never answers leaves the first load blank until
+  the request times out.
 
 ## Tests
 
@@ -92,10 +122,20 @@ Left as they are, out of scope:
   against a 503, a 500 and an aborted request, and asserts that the user
   stays on the workspace they had. Two controls: an answered empty year
   list still gives no-open-year, and a 403 still goes to the landing page.
+  On the first navigation, a failed load opens the layer.
+- `frontend/tests/unit/outage-layer.spec.ts`: the probe confirms an
+  outage or a blip, parallel failures send one probe, the toast closes
+  when the layer opens, "Try again" and the 30-second retry close it, and
+  a 500 opens nothing.
+- `frontend/tests/unit/auth-guard-outage.spec.ts`: a 503 or no network on
+  `/session` keeps the URL and opens the layer, and the session is asked
+  again on the next navigation. Controls: a 401 and an anonymous answer
+  still go to the login page.
 
 ## Not done
 
-- No automatic retry or Retry button: the ky client keeps `retry: 0`.
-  A Retry button belongs to each form, which owns the request to resend.
+- No automatic resend of the failed request: the ky client keeps
+  `retry: 0`. The layer only waits for the backend. The user saves again,
+  because each form owns the request to resend.
 - No PgBouncer in docker-compose; the unit tests feed the bouncer's real
   error text instead.
