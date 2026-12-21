@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   mirror:
-    uses: EPFL-ENAC/epfl-enac-build-push-deploy-action/.github/workflows/mirror-to-gitlab.yml@98bde2cf65f94dfc4ac5301d6b22fa4829fb387b # v4.3.0
+    uses: EPFL-ENAC/epfl-enac-build-push-deploy-action/.github/workflows/mirror-to-gitlab.yml@efb3fc64c05cdcaa278ce1028b05fec375293fd2 # v5.2.1
     with:
       gitlab_repo: EPFL-ENAC/co2-calculator
     secrets:
