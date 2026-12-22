@@ -9,7 +9,7 @@ dependencies = [
     "fastapi[standard]==0.167.0",
     "starlette==1.10.0",
     "uvicorn[standard]==0.56.0",
-    "python-multipart==0.0.34",
+    "python-multipart==0.0.37",
     "sqlalchemy[asyncio]==2.1.10",
     "psycopg[binary,pool]==3.3.10",
     "alembic==1.20.1",
