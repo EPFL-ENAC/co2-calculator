@@ -28,7 +28,7 @@
     "pinia": "=4.1.0",
     "pinia-plugin-persistedstate": "=4.7.1",
     "quasar": "^2.36.0",
-    "vue": "=3.5.47",
+    "vue": "=3.5.48",
     "vue-echarts": "=8.3.2",
     "vue-i18n": "=11.4.29",
     "vue-router": "^5.7.0"
